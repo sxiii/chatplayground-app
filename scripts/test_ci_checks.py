@@ -284,6 +284,24 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout)
             self.assertIn("assertTrue", result.stdout)
 
+    def test_fix_does_not_leave_leading_blank_line(self) -> None:
+        """--fix must drop a leading blank line left after removing the first import line.
+
+        Removing `import ...\n` at the top of the file leaves `\nclass Foo...`,
+        which ktlint's standard:no-empty-first-line-in-file rejects.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = write_file(
+                Path(tmp),
+                "Bad.kt",
+                "import org.junit.Assert.assertTrue\n\nclass Foo {\n    val x = 1\n}\n",
+            )
+            result = run_guard(CHECK_KOTLIN_STYLE, Path(tmp), "--fix", str(bad))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            content = bad.read_text(encoding="utf-8")
+            self.assertFalse(content.startswith("\n"), repr(content[:60]))
+            self.assertTrue(content.startswith("class Foo"), repr(content[:60]))
+
     def test_fix_preserves_imports_used_by_kotlin_syntax(self) -> None:
         """`--fix` must not remove imports used implicitly by language syntax."""
         with tempfile.TemporaryDirectory() as tmp:

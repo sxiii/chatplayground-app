@@ -465,6 +465,32 @@ while keeping the main content in a WebView.
 
 267. **[x] [MEDIUM] Site Data dialog refresh after delete**: DONE 2026-11-28 (cycle 28). Clearing one origin in the Site Data dialog now re-fetches origins and re-presents the dialog so the cleared origin disappears without reopening the menu; deleting the last origin falls through to the existing empty-state dialog. Covered by `MainActivitySiteDataTest.siteDataDialogDeleteOriginRefreshesDialogList` (asserts two fetches and the list shrinking 2 → 1) and `siteDataDialogDeleteLastOriginShowsEmptyMessage`. Documented in `docs/FUNCTIONS.md` §3 before implementation.
 268. **[x] [LOW] `check_kotlin_style.py --fix` over-counted rewritten files**: DONE 2026-11-28 (cycle 28). `fix()` incremented its `changed` counter once per removed unused-import line *and* once for the file rewrite, so one file with one unused import printed "2 file(s) rewritten". Removed the per-line increment; self-test `test_fix_reports_one_rewritten_file_for_a_single_file` pins the correct count. (Closes the reporting half of item 264.)
-269. **[ ] [LOW] `--fix` leaves a blank first line after removing a leading unused import**: observed while exercising item 268 — removing a top-of-file import leaves the file starting with an empty line, which ktlint's `standard:no-empty-first-line-in-file` rejects; the guard itself does not flag it. Acceptance: `--fix` also drops a leading blank line and a self-test asserts the repaired file starts with `package`/`import`/`class`, not `\n`.
+269. **[x] [LOW] `--fix` leaves a blank first line after removing a leading unused import**: DONE 2026-11-28 (this cycle). `scripts/check_kotlin_style.py` `fix()` now strips a leading blank line left behind when the first import line is removed, so `--fix` on a file with a leading unused import produces `class Foo...` instead of `\nclass Foo...`. Covered by `scripts/test_ci_checks.py::test_fix_does_not_leave_leading_blank_line`. Local guard passes on all 83 Kotlin files; all 26 CI self-tests pass.
 270. **[ ] [MEDIUM] "Clear All" in the Site Data dialog is not covered by tests**: the neutral button path (`deleteAllData()` + toast) is exercised by no test; only the per-site item click is. Acceptance: a Robolectric case clicks the neutral button via `alert.getButton(DialogInterface.BUTTON_NEUTRAL).performClick()` and asserts `allDataDeleter` was invoked once.
 271. **[ ] [LOW] Refresh-after-delete loops on every item click**: `presentSiteDataDialog` now calls `showSiteDataManagementDialog` after each per-site delete, so a user clearing N origins triggers N dialogs; acceptable but worth a guard against re-entrant presentation. Acceptance: decide dismiss-vs-refresh per product intent and record the decision, or assert only one dialog is live at a time.
+
+## Last Run (2026-11-28, run 29 — `--fix` blank-first-line fix)
+
+### Baseline
+- GitHub status API: **All Systems Operational**.
+- Latest worker run `46198730670` (push `07e6d53`, cycle 28 docs) **success** (4m42s, all steps green).
+- Working tree clean at `main`; no pending worker builds.
+
+### Task Chosen
+- Vision item 269 [LOW]: `scripts/check_kotlin_style.py --fix` left a blank first line in files where the first line was an unused import, tripping ktlint's `standard:no-empty-first-line-in-file` in the repaired output.
+
+### What Changed
+1. **`scripts/check_kotlin_style.py`** — `fix()` now strips a leading blank line left behind when the first import line is removed, so the repaired file starts with `class`/`package`/`import`, never `\n`.
+2. **`scripts/test_ci_checks.py`** — added `test_fix_does_not_leave_leading_blank_line` (KotlinStyleGuardTest): creates a `.kt` file with a leading unused import + blank line, runs `--fix`, and asserts the result does not start with `\n` and does start with `class Foo`.
+3. **`.autonomy/vision.md`** — marked item 269 done; recorded this cycle.
+
+### Verification
+- RED: `test_fix_does_not_leave_leading_blank_line` **failed** before the fix (`content` started with `\nclass Foo...`).
+- GREEN: same test **passes** after the fix.
+- `python3 scripts/test_ci_checks.py` — **OK (26 tests)**.
+- `python3 scripts/check_kotlin_style.py` — **OK (83 files)**.
+- Gradle/JVM tests not run locally per policy; GitHub worker is the compile/test authority.
+
+### Next Actions
+- Push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
+- Open suggestions: item 270 (Clear All test), item 271 (re-entrant dialog guard), item 231 (immersive mode seam), item 233 (CI coverage guard).

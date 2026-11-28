@@ -259,6 +259,11 @@ def fix(files: list[Path]) -> int:
                 keep_lines.append(raw_line)
             lines = keep_lines
             text = "\n".join(lines)
+            # A leading blank line left behind by removing the first import
+            # line must also be dropped, or ktlint rejects the file as an
+            # empty-first-line violation.
+            while text.startswith("\n"):
+                text = text[1:]
 
         new_text = "\n".join(line.rstrip() for line in text.splitlines())
         if not new_text.endswith("\n"):
