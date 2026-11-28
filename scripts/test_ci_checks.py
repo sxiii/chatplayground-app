@@ -236,6 +236,57 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertIn("class Foo", content)
             self.assertTrue(content.endswith("\n"))
 
+    def test_passes_when_delegate_getvalue_import_is_present(self) -> None:
+        """`by` delegates use getValue without naming it; retain the import."""
+        with tempfile.TemporaryDirectory() as tmp:
+            content = (
+                "import androidx.compose.runtime.getValue\n"
+                "import androidx.compose.runtime.mutableStateOf\n"
+                "\nclass Foo {\n    val theme by mutableStateOf(0)\n}\n"
+            )
+            result = self._check(tmp, content)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_operator_plus_import_is_present(self) -> None:
+        """Operator extensions are used through syntax, not identifiers."""
+        with tempfile.TemporaryDirectory() as tmp:
+            content = (
+                "import com.example.money.plus\n"
+                "import com.example.money.Money\n"
+                "\nfun total(a: Money, b: Money): Money = a + b\n"
+            )
+            result = self._check(tmp, content)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_unused_regular_import_coexists_with_synthetic_import(self) -> None:
+        """Allowing syntactic imports must still catch ordinary unused imports."""
+        with tempfile.TemporaryDirectory() as tmp:
+            content = (
+                "import androidx.compose.runtime.getValue\n"
+                "import androidx.compose.runtime.mutableStateOf\n"
+                "import org.junit.Assert.assertTrue\n"
+                "\nclass Foo {\n    val theme by mutableStateOf(0)\n}\n"
+            )
+            result = self._check(tmp, content)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("assertTrue", result.stdout)
+
+    def test_fix_preserves_imports_used_by_kotlin_syntax(self) -> None:
+        """`--fix` must not remove imports used implicitly by language syntax."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = write_file(
+                Path(tmp),
+                "Bad.kt",
+                "import androidx.compose.runtime.getValue\n"
+                "import androidx.compose.runtime.mutableStateOf\n"
+                "\nclass Foo {\n    val theme by mutableStateOf(0)\n}\n",
+            )
+            result = run_guard(CHECK_KOTLIN_STYLE, Path(tmp), "--fix", str(bad))
+            content = bad.read_text(encoding="utf-8")
+            self.assertIn("import androidx.compose.runtime.getValue", content)
+            self.assertIn("import androidx.compose.runtime.mutableStateOf", content)
+            self.assertIn("class Foo", content)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

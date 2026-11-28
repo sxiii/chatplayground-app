@@ -22,6 +22,38 @@ DEFAULT_GLOBS = ("app/src/**/*.kt",)
 
 MAX_LINE_LENGTH = 140
 
+# Kotlin operator/delegate convention names are consumed by syntax, not by
+# identifier spelling. Map imported convention names to their syntactic use.
+SYNTACTIC_IMPORT_USES = {
+    "getValue": r"\bby\b",
+    "setValue": r"\bby\b",
+    "provideDelegate": r"\bby\b",
+    "plus": r"(?<![+])\+(?![+=])",
+    "plusAssign": r"\+=",
+    "minus": r"(?<![-])-(?![-=])",
+    "minusAssign": r"-=",
+    "times": r"(?<![ *])\*(?![ *=])",
+    "timesAssign": r"\*=",
+    "div": r"(?<![/])/(?![/=])",
+    "divAssign": r"/=",
+    "rem": r"%",
+    "remAssign": r"%=",
+    "unaryPlus": r"\+[A-Za-z_(]",
+    "unaryMinus": r"-[A-Za-z_(]",
+    "not": r"!",
+    "inc": r"\+\+",
+    "dec": r"--",
+    "rangeTo": r"\.\.",
+    "rangeUntil": r"\.\.<",
+    "contains": r"!?\bin\b",
+    "get": r"\[[^]]+\]",
+    "set": r"\[[^]]+\]\s*=",
+    "invoke": r"\w+\s*\(",
+    "equals": r"==|!=",
+    "compareTo": r"<=|>=|(?<![<>=])<(?![=])|(?<![<>=])>(?![=])",
+    "iterator": r"\bfor\s*\([^)]*\bin\b",
+}
+
 
 def collect_files(argv: list[str]) -> list[Path]:
     if argv:
@@ -165,6 +197,9 @@ def _unused_import_violations(text: str) -> list[str]:
 
     for lineno, name in import_names:
         if not re.search(rf"\b{re.escape(name)}\b", haystack):
+            syntactic = SYNTACTIC_IMPORT_USES.get(name)
+            if syntactic and re.search(syntactic, haystack):
+                continue
             violations.append(f"standard:unused-import — line {lineno}: unused import '{name}'")
     return violations
 

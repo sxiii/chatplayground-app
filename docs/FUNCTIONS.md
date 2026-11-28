@@ -34,7 +34,7 @@ This document describes the core build, CI/CD, and application runtime functions
 ### `scripts/check_kotlin_style.py` (Final Newlines & Formatting Guard)
 - **Purpose:** Fast, pure-Python guard asserting every `.kt` file ends with exactly one newline, uses no tab indentation, and carries no trailing whitespace.
 - **Workflow Position:** Executed as an early-stage check alongside other Python-based style check and audit guards. In the CI pipeline, the exact checks and build steps follow the order: Style Check (`check_kotlin_style.py`) → Gradle Compile/Assemble → Unit Tests → Formatting/Linting (`lintKotlin` and `lint`), ensuring syntax/style errors fail the build within seconds before expensive Android compile or Gradle tasks run.
-- **Self-Test:** Includes a multiline-expression-wrapping heuristic that rejects code where a multiline call starts on the same line as its variable declaration, mirroring the project's ktlint policy.
+- **Self-Test:** Includes a multiline-expression-wrapping heuristic and an unused-import heuristic. The unused-import check deliberately exempts Kotlin names consumed implicitly by operator/delegate syntax (for example `getValue`, `setValue`, and `plus`); `--fix` must preserve these imports because their names do not appear at call sites.
 
 ## 2. Local Gradle Wrapper Utility
 - `./gradlew`: Bootstraps Gradle using version 8.5 specified in `gradle/wrapper/gradle-wrapper.properties`.
