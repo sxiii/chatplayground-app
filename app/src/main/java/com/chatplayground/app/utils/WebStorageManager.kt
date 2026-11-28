@@ -92,6 +92,8 @@ object WebStorageManager {
                 deleteOrigin(origin)
                 Toast.makeText(activity, "Cleared $origin", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
+                // Refresh so the cleared origin disappears without reopening the menu.
+                showSiteDataManagementDialog(activity)
             }
             .setNeutralButton("Clear All") { dialog, _ ->
                 deleteAllData()

@@ -77,6 +77,77 @@ class MainActivitySiteDataTest {
     }
 
     @Test
+    fun siteDataDialogDeleteOriginRefreshesDialogList() {
+        var fetchCount = 0
+        WebStorageManager.originFetcher = { callback ->
+            fetchCount++
+            if (fetchCount == 1) {
+                callback.onReceiveValue(
+                    mapOf(
+                        "https://chatplayground.ai" to "data1",
+                        "https://example.com" to "data2",
+                    ),
+                )
+            } else {
+                callback.onReceiveValue(
+                    mapOf(
+                        "https://example.com" to "data2",
+                    ),
+                )
+            }
+        }
+        var deletedOrigin: String? = null
+        WebStorageManager.originDeleter = { origin ->
+            deletedOrigin = origin
+        }
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        WebStorageManager.showSiteDataManagementDialog(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog1 = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        assertEquals(2, dialog1.listView.count)
+
+        dialog1.listView.performItemClick(null, 0, 0L)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("https://chatplayground.ai", deletedOrigin)
+        assertEquals(2, fetchCount)
+
+        val dialog2 = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        assertNotNull("Dialog should be re-presented with updated origins", dialog2)
+        assertEquals(1, (dialog2 as AlertDialog).listView.count)
+    }
+
+    @Test
+    fun siteDataDialogDeleteLastOriginShowsEmptyMessage() {
+        var fetchCount = 0
+        WebStorageManager.originFetcher = { callback ->
+            fetchCount++
+            if (fetchCount == 1) {
+                callback.onReceiveValue(
+                    mapOf(
+                        "https://chatplayground.ai" to "data1",
+                    ),
+                )
+            } else {
+                callback.onReceiveValue(emptyMap<Any, Any>())
+            }
+        }
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        WebStorageManager.showSiteDataManagementDialog(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog1 = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        dialog1.listView.performItemClick(null, 0, 0L)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog2 = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        assertNotNull("Dialog should show empty message when last origin is deleted", dialog2)
+    }
+
+    @Test
     fun siteDataDialogShowsEmptyMessageWhenNoOrigins() {
         WebStorageManager.originFetcher = { callback ->
             callback.onReceiveValue(emptyMap<Any, Any>())

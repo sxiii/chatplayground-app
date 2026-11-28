@@ -255,7 +255,6 @@ def fix(files: list[Path]) -> int:
             keep_lines = []
             for lineno, raw_line in enumerate(lines, start=1):
                 if lineno in violation_line_nos and lineno in import_line_nos:
-                    changed += 1
                     continue
                 keep_lines.append(raw_line)
             lines = keep_lines

@@ -236,6 +236,19 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertIn("class Foo", content)
             self.assertTrue(content.endswith("\n"))
 
+    def test_fix_reports_one_rewritten_file_for_a_single_file(self) -> None:
+        """The rewritten-file count must not double-count an unused-import fix."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = write_file(
+                Path(tmp),
+                "Bad.kt",
+                "import org.junit.Assert.assertTrue\n\nclass Foo {\n    val x = 1\n}\n",
+            )
+            result = run_guard(CHECK_KOTLIN_STYLE, Path(tmp), "--fix", str(bad))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("1 file(s) rewritten", result.stdout)
+            self.assertNotIn("2 file(s) rewritten", result.stdout)
+
     def test_passes_when_delegate_getvalue_import_is_present(self) -> None:
         """`by` delegates use getValue without naming it; retain the import."""
         with tempfile.TemporaryDirectory() as tmp:

@@ -112,7 +112,7 @@ This document describes the core build, CI/CD, and application runtime functions
 - **`getOrigins(callback)`**: Fetches a map of origins (e.g., `https://chatplayground.ai`) that have stored data (localStorage/IndexedDB) and their usage.
 - **`deleteOrigin(origin)`**: Clears all WebStorage for a specific origin.
 - **`deleteAllData()`**: Clears WebStorage for all origins (delegated to by `DataClearer`).
-- **`showSiteDataManagementDialog(activity)`**: Displays an interactive dialog listing origins with data, allowing per-site or global clearing.
+- **`showSiteDataManagementDialog(activity)`**: Displays an interactive dialog listing origins with data, allowing per-site or global clearing. After a single-origin deletion, it re-fetches origins and refreshes the dialog so the cleared origin disappears immediately; when no origins remain, the empty-state message dialog is shown.
 - **Testability**: Uses injectable seams (`originFetcher`, `originDeleter`, `allDataDeleter`) so the UI and logic can be verified under Robolectric where the real `WebStorage` is a stub.
 
 ## 4. Code Formatting Enforcement (CI)
