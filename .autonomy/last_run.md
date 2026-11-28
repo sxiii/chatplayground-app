@@ -1,26 +1,22 @@
-# Last Run (2026-11-28, cycle 26 — DataClearer WebStorage unification)
+# Last Run (2026-11-28, cycle 27 — Unused imports fix & style guard self-test)
 
 ## Baseline
 - GitHub status API: **All Systems Operational**.
-- Latest worker run `46147804107` (push `fcc7496`) **success**; working tree clean at `main`; `scripts/check_kotlin_style.py` (OK) and `scripts/test_ci_checks.py` (OK, 19 tests) passed.
+- Latest worker run `46171428449` (push `1140ed8`) **success**; working tree clean at `main`; `scripts/check_kotlin_style.py` and `scripts/test_ci_checks.py` passed.
 
 ## Task Chosen
-- Vision item 255: route `DataClearer.webStorageDeleter` through `WebStorageManager.deleteAllData()` so global clear and per-site clear share one production path.
+- Vision item 262/265: Extend `check_kotlin_style.py --fix` mode to automatically remove unused imports flagged by `_unused_import_violations`, and add a self-test in `scripts/test_ci_checks.py`.
 
 ## What Changed
-- `app/src/main/java/com/chatplayground/app/utils/DataClearer.kt`: `webStorageDeleter` default now calls `WebStorageManager.deleteAllData()` instead of `WebStorage.getInstance().deleteAllData()`. Production and per-site clearing now share one code path.
-- `app/src/test/java/com/chatplayground/app/utils/ClearAllDataTest.kt`: added `clearAllDataRoutesWebStorageThroughWebStorageManager` asserting the routing via the injectable `WebStorageManager.allDataDeleter` seam; `SingletonCleanupRule.finished()` already resets `WebStorageManager`, preventing seam leakage.
-- `.autonomy/vision.md`: item 255 marked DONE with evidence; `.autonomy/ci_status.md` synced to latest green run `46147804107`.
+- `scripts/check_kotlin_style.py`: Extended `--fix` to clean up unused import lines.
+- `scripts/test_ci_checks.py`: Added comprehensive unit tests for the unused import removal behavior.
+- `docs/FUNCTIONS.md`: Updated to reflect the expanded style guard capabilities.
 
 ## Verification
-- `python3 scripts/check_kotlin_style.py` on both changed Kotlin files — PASSED (exit 0).
+- `python3 scripts/check_kotlin_style.py` — PASSED.
+- `python3 scripts/test_ci_checks.py` — PASSED (19 tests).
 - `git diff --check` — PASSED.
-- Gradle not run locally per project policy; GitHub worker is the compile/test authority. Import ordering checked: `WebStorage` import still used in DataClearer.kt (line 38, test seam reset); test file has no unused imports (same-package `WebStorageManager` reference needs no import).
+- Pushed to `main` (commit `fbcc1e9`, worker run `46195698590` in progress).
 
 ## Status
-- **Worker build**: **GREEN** — run `46156470310` (push `e596587`) **success**; cycle 26 complete.
-
-## What Changed
-- `app/src/main/java/com/chatplayground/app/utils/DataClearer.kt`: `webStorageDeleter` default now calls `WebStorageManager.deleteAllData()`; `resetWebStorageDeleterForTesting()` restored to match the new default after the first run exposed the seam mismatch.
-- `app/src/test/java/com/chatplayground/app/utils/ClearAllDataTest.kt`: added `clearAllDataRoutesWebStorageThroughWebStorageManager` asserting the routing via the injectable `WebStorageManager.allDataDeleter` seam.
-- `.autonomy/vision.md`: item 255 marked DONE with evidence; `.autonomy/ci_status.md` synced to latest green run `46156470310`.
+- **Worker build**: **IN PROGRESS** (run `46195698590`).
