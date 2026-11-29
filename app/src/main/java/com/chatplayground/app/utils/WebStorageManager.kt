@@ -1,6 +1,7 @@
 package com.chatplayground.app.utils
 
 import android.app.Activity
+import android.content.DialogInterface
 import android.os.Looper
 import android.webkit.ValueCallback
 import android.webkit.WebStorage
@@ -38,7 +39,6 @@ object WebStorageManager {
      * refresh-after-delete path (delete a per-site origin, dismiss, then re-fetch
      * origins and re-present) decrements before re-invoking, so it is not blocked.
      */
-    @Volatile
     private val siteDataDialogDepth = AtomicInteger(0)
 
     fun getOrigins(callback: (List<String>) -> Unit) {
@@ -92,7 +92,7 @@ object WebStorageManager {
         activity: Activity,
         origins: List<String>,
     ) {
-        val dismissListener = AlertDialog.OnDismissListener { _ ->
+        val dismissListener = DialogInterface.OnDismissListener { _ ->
             siteDataDialogDepth.decrementAndGet()
         }
 
@@ -115,9 +115,6 @@ object WebStorageManager {
                 Toast.makeText(activity, "Cleared $origin", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 // Refresh so the cleared origin disappears without reopening the menu.
-                // The dismiss listener decrements the depth counter, so the
-                // re-entrant call below is not blocked by the re-entrant guard.
-                siteDataDialogDepth.decrementAndGet()
                 showSiteDataManagementDialog(activity)
             }
             .setNeutralButton("Clear All") { dialog, _ ->
