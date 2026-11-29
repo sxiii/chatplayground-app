@@ -28,7 +28,7 @@ object ShortcutHelper {
                                 "drawable",
                                 context.packageName,
                             ),
-                        )
+                        ),
                     )
                     .build()
             }
