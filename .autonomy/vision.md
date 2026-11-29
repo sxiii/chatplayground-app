@@ -278,7 +278,7 @@ while keeping the main content in a WebView.
 
 231. **[ ] [MEDIUM] Immersive mode seam-first implementation**: Add a pure-JVM state/persistence layer plus a thin Android window-insets adapter; acceptance includes a failing-then-green test before adapter wiring.
 232. **[x] [MEDIUM] Per-site WebStorage UI**: DONE 2026-11-28. Menu "Site Data" lists origins via `WebStorageManager.getOrigins` and clears a selected origin through `originDeleter`; covered by `MainActivitySiteDataTest` (list/read, deleteOrigin click, empty state). Seams reset by `SingletonCleanupRule`.
-233. **[ ] [LOW] CI coverage guard**: Add a Python guard for new Kotlin production files without applicable tests, with explicit Android-only allowlisting.
+233. **[x] [LOW] CI coverage guard**: Add a Python guard for new Kotlin production files without applicable tests, with explicit Android-only allowlisting. DONE 2026-11-29. Added `ci_check_coverage.py` + self-tests in `scripts/test_ci_checks.py` + allowlist `ci_coverage_allowlist.txt`; wired into `.github/workflows/build.yml` as "Check Test Coverage" step after autonomy dirs. CI run pending on push.
 234. **[x] [LOW] NetworkMonitor lifecycle tests**: Verify rapid repeated `observe()`/`stopObserving()` calls do not leak callbacks — `NetworkMonitorRapidLifecycleTest.kt` added, covering `rapidObserveStopAlternationLeavesZeroCallbacks` and `rapidObserveCallsLeaveExactlyOneCallback`. Committed locally; waiting for GitHub worker verification on push.
 
 ## Next Improvement Suggestions (2026-11-28, after the CI lint repair)

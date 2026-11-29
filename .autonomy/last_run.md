@@ -1,26 +1,29 @@
-# Last Run (2026-11-29, cycle 31 — lintKotlinMain recovery)
+# Last Run (2026-11-29, cycle 32 — CI coverage guard)
 
 ## Baseline
-- GitHub status API: **All Systems Operational**.
-- Latest worker run `46206878843` (push `a1113ba`, cycle 30) **success**; working tree clean at `main`.
-- Four consecutive worker runs had failed at HEAD `5d20afb` (lintKotlinMain on `WebStorageManager.kt:95 multiline-expression-wrapping`, plus earlier unit-test/build failures).
+- GitHub status API: **Partially Degraded Service** (minor, platform-wide indicator at www.githubstatus.com; not project-specific).
+- Latest worker run `46218849098` (push `161ab4f`) **success** — full build, all unit tests, lint, ktlint, JaCoCo green.
+- Working tree clean at HEAD `161ab4f`; no pending worker builds.
 
 ## Task Chosen
-- Recover the unfinished lint failure before unrelated work, per `AUTONOMY.md` failure policy. Commit `5d20afb` (HEAD) claimed to fix `WebStorageManager.kt` line 95 but left the `DialogInterface.OnDismissListener` expression starting mid-line after `=`, which real ktlint still rejects (local style guard misses this pattern).
+- Vision item 233 [LOW] CI coverage guard — Add a Python guard for new Kotlin production files without applicable tests, with explicit Android-only allowlisting. Chosen because it directly raises the bar on test coverage catching regressions early (uncovered production files = silent breakage risk), is self-contained, and passes locally before any worker round-trip.
 
 ## What Changed
-1. `app/src/main/java/com/chatplayground/app/utils/WebStorageManager.kt` — moved `DialogInterface.OnDismissListener { ... }` onto its own line after `val dismissListener =`, so the multiline expression starts on a new line per ktlint `standard:multiline-expression-wrapping`.
-2. `.autonomy/ci_status.md` — synced to latest green run.
-3. `.autonomy/vision.md` — added open item about adding a ktlint self-test for multiline-expression-wrapping (recurrence prevention).
-4. `.autonomy/last_run.md` — this file.
+1. **`ci_check_coverage.py`** — new guard that walks `app/src/main/java/**/*.kt`, asserts each production file has a matching test file whose name starts with the production stem and contains `Test` under `app/src/test/java/` or `app/src/androidTest/java/`, unless the file is listed in `ci_coverage_allowlist.txt`. Exits 1 with file list on violation, 0 otherwise.
+2. **`ci_coverage_allowlist.txt`** — explicit allowlist for production files tested indirectly or by composite suites: `EncryptedSharedPreferencesStore.kt`, `EncryptedStore.kt`, `DataClearer.kt`, `GestureNavigationTarget.kt`, `ShortcutHelper.kt`.
+3. **`scripts/test_ci_checks.py`** — added `CoverageGuardTest` with three cases (fails on uncovered file, passes when test file exists, passes when allowlisted); `CI_CHECK_COVERAGE` guard constant wired in.
+4. **`.github/workflows/build.yml`** — added "Check Test Coverage" step after "Check Autonomy Directories", before the Kotlin style check.
+5. **`.autonomy/vision.md`** — item 233 marked DONE with evidence.
+6. **`.autonomy/ci_status.md`** — synced to latest green run `46218849098` / push `161ab4f`.
+7. **`.autonomy/last_run.md`** — this file.
 
 ## Verification
-- `python3 scripts/check_kotlin_style.py app/src/main/java/com/chatplayground/app/utils/WebStorageManager.kt` — PASSED.
-- `git diff --check` — PASSED.
-- Committed as `f7639b3` and pushed to `main`.
-- Worker run `46218189916` (push `f7639b3`) **success** — full build, all unit tests, lint, ktlint, JaCoCo green on GitHub workers. Failure recovered.
-- Gradle not run locally per project policy; GitHub worker is the compile/test authority.
+- `python3 scripts/test_ci_checks.py` — **OK (29 tests)**, including 3 new coverage-guard self-tests.
+- `python3 ci_check_coverage.py` — **OK**: all 51 production files covered or allowlisted.
+- `python3 scripts/check_kotlin_style.py` — **OK** (unchanged, all .kt clean).
+- `git diff --check` — **PASSED**.
+- Gradle not run locally per project policy; GitHub worker is the compile/test authority. Worker run for this push is pending.
 
 ## Next Actions
-- Open suggestions: item 271 (re-entrant dialog guard), item 231 (immersive mode seam), item 233 (CI coverage guard), item 90 (KMP port for DesktopModeHandler), item 55 (CI dependency caching/retry).
-- Consider adding ktlint self-test for `standard:multiline-expression-wrapping` so this class of failure never slips a commit again.
+- Push this cycle to `main` (`git push`) and verify the worker `Build Android App` run turns green with `gh run list`.
+- Open suggestions remaining: item 271 (re-entrant dialog guard), item 231 (immersive mode seam), item 90 (KMP port for DesktopModeHandler), item 55 (CI dependency caching/retry), item 261 (auto-record latest green run into autonomy files), item 263 (pre-push hook).

@@ -36,6 +36,7 @@ PY = sys.executable
 CI_CHECK_TESTS = REPO_ROOT / "ci_check_tests.py"
 CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
 CI_CHECK_AUTONOMY = REPO_ROOT / "ci_check_autonomy_dirs.py"
+CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 
 
@@ -317,6 +318,34 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertIn("import androidx.compose.runtime.getValue", content)
             self.assertIn("import androidx.compose.runtime.mutableStateOf", content)
             self.assertIn("class Foo", content)
+
+
+class CoverageGuardTest(unittest.TestCase):
+    """``ci_check_coverage.py`` must ensure production files have tests."""
+
+    def test_fails_when_production_file_is_uncovered(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/com/example/Uncovered.kt", "class Uncovered")
+            result = run_guard(CI_CHECK_COVERAGE, tmp_path)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Uncovered.kt", result.stdout)
+
+    def test_passes_when_test_file_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/com/example/Covered.kt", "class Covered")
+            write_file(tmp_path, "app/src/test/java/com/example/CoveredTest.kt", "class CoveredTest")
+            result = run_guard(CI_CHECK_COVERAGE, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_allowlisted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/com/example/AndroidOnly.kt", "class AndroidOnly")
+            write_file(tmp_path, "ci_coverage_allowlist.txt", "AndroidOnly.kt\n")
+            result = run_guard(CI_CHECK_COVERAGE, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout)
 
 
 if __name__ == "__main__":

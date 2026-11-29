@@ -1,0 +1,6 @@
+# Allowlist for production Kotlin files tested indirectly or by composite test suites
+EncryptedSharedPreferencesStore.kt
+EncryptedStore.kt
+DataClearer.kt
+GestureNavigationTarget.kt
+ShortcutHelper.kt
