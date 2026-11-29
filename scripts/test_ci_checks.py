@@ -42,6 +42,7 @@ CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
 CI_CHECK_AUTONOMY = REPO_ROOT / "ci_check_autonomy_dirs.py"
 CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
+CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 
 
@@ -521,6 +522,97 @@ def _load_record_module():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+class CheckChangedKotlinTest(unittest.TestCase):
+    """`scripts/check_changed_kotlin.py` is the documented single-command entry
+    point agents run before every push: it checks only uncommitted .kt files
+    changed against HEAD and fails on any Kotlin style violation, so no worker
+    round-trip is needed to catch formatting regressions."""
+
+    def _make_fake_git(self, tmp_path: Path, changed_files: str) -> Path:
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        fake_git = bin_dir / "git"
+        script = (
+            "#!/usr/bin/env python3\n"
+            "import sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == 'diff':\n"
+            f"    sys.stdout.write({changed_files!r})\n"
+            "    sys.exit(0)\n"
+            "sys.exit(0)\n"
+        )
+        fake_git.write_text(script, encoding="utf-8")
+        os.chmod(str(fake_git), 0o755)
+        return fake_git
+
+    def _seed_repo(self, root: Path) -> None:
+        """Create a HEAD commit so ``git diff`` has something to compare against."""
+        subprocess.run(
+            ["git", "-C", str(root), "init", "-q"], capture_output=True, check=True
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "config", "user.email", "t@t"],
+            capture_output=True, check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "config", "user.name", "t"],
+            capture_output=True, check=True,
+        )
+        (root / "README.md").write_text("# repo\n", encoding="utf-8")
+        subprocess.run(
+            ["git", "-C", str(root), "add", "README.md"],
+            capture_output=True, check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "commit", "-q", "-m", "seed"],
+            capture_output=True, check=True,
+        )
+
+    def test_reports_changes_only(self) -> None:
+        """Only files listed as changed are checked; untouched violations are ignored."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._seed_repo(root)
+            changed = root / "app/src/main/java/com/chatplayground/app/Foo.kt"
+            changed.parent.mkdir(parents=True, exist_ok=True)
+            changed.write_text("class Foo\nclass Bar", encoding="utf-8")  # no final newline
+            untouched = root / "app/src/main/java/com/chatplayground/app/Unchanged.kt"
+            untouched.parent.mkdir(parents=True, exist_ok=True)
+            untouched.write_text("class Untouched\nclass NoNewline", encoding="utf-8")
+            (root / "app/src/main/java/com/chatplayground/app/Clean.kt").write_text(
+                "class Clean {\n    val x = 1\n}\n", encoding="utf-8",
+            )
+            fake_git = self._make_fake_git(
+                root,
+                "app/src/main/java/com/chatplayground/app/Foo.kt\n"
+                "app/src/main/java/com/chatplayground/app/Unchanged.kt\n",
+            )
+            env = dict(os.environ)
+            env["CHANGED_KOTLIN_GIT"] = str(fake_git)
+            result = subprocess.run(
+                [sys.executable, str(CHECK_CHANGED_KOTLIN)],
+                cwd=str(root), capture_output=True, text=True, env=env,
+            )
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Foo.kt", result.stdout)
+            self.assertIn("Unchanged.kt", result.stdout)
+            self.assertNotIn("Clean.kt", result.stdout)
+
+    def test_allows_clean_changed_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._seed_repo(root)
+            good = root / "Good.kt"
+            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            fake_git = self._make_fake_git(root, "Good.kt\n")
+            env = dict(os.environ)
+            env["CHANGED_KOTLIN_GIT"] = str(fake_git)
+            result = subprocess.run(
+                [sys.executable, str(CHECK_CHANGED_KOTLIN)],
+                cwd=str(root), capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
 
 
 class FunctionIndexExportGuardTest(unittest.TestCase):

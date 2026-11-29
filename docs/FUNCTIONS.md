@@ -36,6 +36,12 @@ This document describes the core build, CI/CD, and application runtime functions
 - **Workflow Position:** Executed as an early-stage check alongside other Python-based style check and audit guards. In the CI pipeline, the exact checks and build steps follow the order: Style Check (`check_kotlin_style.py`) → Gradle Compile/Assemble → Unit Tests → Formatting/Linting (`lintKotlin` and `lint`), ensuring syntax/style errors fail the build within seconds before expensive Android compile or Gradle tasks run.
 - **Self-Test:** Includes a multiline-expression-wrapping heuristic and an unused-import heuristic. The unused-import check deliberately exempts Kotlin names consumed implicitly by operator/delegate syntax (for example `getValue`, `setValue`, and `plus`); `--fix` must preserve these imports because their names do not appear at call sites.
 
+### `scripts/check_changed_kotlin.py` (Pre-Push Changed-Kotlin Wrapper)
+- **Purpose:** Documented single-command entry point for vision item 249 / 274 (pre-push hook wrapper). Checks only the `.kt` files changed against HEAD (or a supplied base ref such as `origin/main`), failing fast on any Kotlin style violation so formatting regressions are caught locally in ~1s instead of after a multi-minute GitHub worker round-trip.
+- **Usage:** `python3 scripts/check_changed_kotlin.py` (changed vs HEAD) or `python3 scripts/check_changed_kotlin.py origin/main` (changed vs a base ref).
+- **Git binary override:** Set `CHANGED_KOTLIN_GIT` to a custom `git` path for testing (used by `CheckChangedKotlinTest` in `scripts/test_ci_checks.py`).
+- **Relation to `.githooks/pre-push`:** `.githooks/pre-push` runs `scripts/check_kotlin_style.py` on every touched `.kt` file at push time; `scripts/check_changed_kotlin.py` is the documented CLI wrapper agents run *before* `git push` on exactly the same set of changed files.
+
 ## 2. Local Gradle Wrapper Utility
 - `./gradlew`: Bootstraps Gradle using version 8.5 specified in `gradle/wrapper/gradle-wrapper.properties`.
 
