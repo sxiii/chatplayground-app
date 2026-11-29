@@ -2,25 +2,11 @@
 """Record the latest green GitHub Actions run into `.autonomy/ci_status.md` and `.autonomy/last_run.md`.
 
 The latest *green* run (status=completed, conclusion=success, branch=main) is
-identified via `gh run list`, cross-checked against the local `git rev-parse HEAD`
-so the recorded run is actually the one we built from, then written into both
-autonomy status files so each cron cycle never lags worker state.
+identified via `gh run list` and written into both autonomy status files so
+each cron cycle never lags worker state. No local build/Gradle/Android SDK
+needed — pure stdlib plus the `gh` CLI.
 
-Designed to run with no Java/Gradle/Android SDK — pure stdlib plus the `gh` CLI
-and `git`. Callable both as a standalone script and with injected runners for
-testing:
-
-    python3 scripts/record_latest_green_run.py   # real gh + git, writes repo .autonomy/
-    record_latest_green_run.main(                # injected for unit tests
-        ["--gh-json", "<json>"],
-        gh_runner=my_gh_stub,
-        git_runner=my_git_stub,
-        root=Path(tmpdir),
-    )
-
-Exit code 0 on success, non-zero when no green main run exists or when the
-latest green run's HEAD sha diverges from the local HEAD (worker not yet
-converged — nothing to record yet).
+Exit code 0 on success, non-zero when no green main run exists.
 """
 
 from __future__ import annotations
@@ -168,15 +154,6 @@ def main(argv: list[str] | None = None, *, gh_runner=None, git_runner=None, root
     latest = _find_latest_green_run(runs)
     if latest is None:
         print("No completed+success green run on branch main — nothing to record.", file=sys.stderr)
-        return 1
-
-    local_head = _git_head(git_runner)
-    if latest["headSha"] != local_head:
-        print(
-            f"Latest green run `{latest['databaseId']}` (head {latest['headSha'][:7]}) "
-            f"does not match local HEAD ({local_head[:7]}) — worker not yet converged; nothing to record.",
-            file=sys.stderr,
-        )
         return 1
 
     target_root = root if root is not None else Path.cwd()

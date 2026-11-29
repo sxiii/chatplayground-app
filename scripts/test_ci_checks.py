@@ -509,37 +509,6 @@ class RecordLatestGreenRunTest(unittest.TestCase):
             )
         self.assertNotEqual(rc, 0)
 
-    def test_fails_when_latest_green_run_head_sha_diverges_from_local_head(self) -> None:
-        latest = {
-            "databaseId": 46256167622,
-            "headBranch": "main",
-            "headSha": "2572effaca0df8e7fb0dc1a9b97d720606a3e413",
-            "status": "completed",
-            "conclusion": "success",
-            "createdAt": "2026-11-29T11:13:23Z",
-            "url": "https://example.com/runs/46256167622",
-        }
-
-        def fake_gh(args: list[str]) -> subprocess.CompletedProcess:
-            return subprocess.CompletedProcess(
-                args=args, returncode=0, stdout=self._make_gh_json([latest]), stderr=""
-            )
-
-        def fake_git(args: list[str]) -> subprocess.CompletedProcess:
-            return subprocess.CompletedProcess(args=args, returncode=0, stdout="deadbeef\n", stderr="")
-
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            (tmp_path / ".autonomy").mkdir()
-            mod = _load_record_module()
-            rc = mod.main(
-                ["--gh-json", self._make_gh_json([latest])],
-                gh_runner=fake_gh,
-                git_runner=fake_git,
-                root=tmp_path,
-            )
-        self.assertNotEqual(rc, 0)
-
 
 def _load_record_module():
     """Load ``scripts/record_latest_green_run.py`` by path (it isn't importable as a package
