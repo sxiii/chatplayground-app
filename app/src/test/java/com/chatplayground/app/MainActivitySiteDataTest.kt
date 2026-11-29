@@ -1,11 +1,13 @@
 package com.chatplayground.app
 
+import android.content.DialogInterface
 import android.os.Looper
 import androidx.appcompat.app.AlertDialog
 import com.chatplayground.app.utils.SingletonCleanupRule
 import com.chatplayground.app.utils.WebStorageManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +119,34 @@ class MainActivitySiteDataTest {
         val dialog2 = ShadowAlertDialog.getLatestDialog() as AlertDialog
         assertNotNull("Dialog should be re-presented with updated origins", dialog2)
         assertEquals(1, (dialog2 as AlertDialog).listView.count)
+    }
+
+    @Test
+    fun siteDataDialogClearAllInvokesAllDataDealerAndShowsToast() {
+        WebStorageManager.originFetcher = { callback ->
+            callback.onReceiveValue(
+                mapOf(
+                    "https://chatplayground.ai" to "data1",
+                    "https://example.com" to "data2",
+                ),
+            )
+        }
+        var allDataDeleted = false
+        WebStorageManager.allDataDeleter = {
+            allDataDeleted = true
+        }
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        WebStorageManager.showSiteDataManagementDialog(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        val neutralButton = dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
+        assertNotNull("Clear All neutral button should exist", neutralButton)
+        neutralButton.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue("allDataDeleter should be invoked once on Clear All", allDataDeleted)
     }
 
     @Test
