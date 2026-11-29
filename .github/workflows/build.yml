@@ -107,6 +107,8 @@ jobs:
         run: python3 scripts/test_ci_checks.py
 
       - name: Record Latest Green Run into Autonomy Status Files
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/record_latest_green_run.py
 
       - name: Verify Dependencies
