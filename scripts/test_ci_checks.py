@@ -42,6 +42,7 @@ CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
 CI_CHECK_AUTONOMY = REPO_ROOT / "ci_check_autonomy_dirs.py"
 CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
+RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 
 
 def run_guard(script: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess:
@@ -416,6 +417,141 @@ class PrePushHookTest(unittest.TestCase):
             good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
             result = run_guard(PRE_PUSH_HOOK, REPO_ROOT, str(good))
             self.assertEqual(result.returncode, 0, result.stdout)
+
+
+class RecordLatestGreenRunTest(unittest.TestCase):
+    """``scripts/record_latest_green_run.py`` must record the latest green main run.
+
+    The latest green run (completed + success on branch main) is identified via
+    `gh run list`, cross-checked against the local `git rev-parse HEAD`, then
+    written into `.autonomy/ci_status.md` and `.autonomy/last_run.md` so each
+    cron cycle never lags worker state.
+    """
+
+    def _make_gh_json(self, runs: list[dict]) -> str:
+        import json
+
+        return json.dumps(runs)
+
+    def _make_head(self, sha: str) -> str:
+        return f"{sha}\n"
+
+    def test_records_latest_green_run(self) -> None:
+        latest = {
+            "databaseId": 46256167622,
+            "headBranch": "main",
+            "headSha": "2572effaca0df8e7fb0dc1a9b97d720606a3e413",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-11-29T11:13:23Z",
+            "url": "https://github.com/sxiii/chatplayground-app/actions/runs/46256167622",
+        }
+        older = dict(latest)
+        older.update(databaseId=46236975573, headSha="6bc871c", createdAt="2026-11-29T08:47:00Z")
+
+        def fake_gh(args: list[str]) -> subprocess.CompletedProcess:
+            self.assertIn("run list", args)
+            return subprocess.CompletedProcess(args=args, returncode=0, stdout=self._make_gh_json([older, latest]), stderr="")
+
+        def fake_git(args: list[str]) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(args=args, returncode=0, stdout=self._make_head(latest["headSha"]), stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / ".autonomy").mkdir()
+            mod = _load_record_module()
+            rc = mod.main(
+                ["--gh-json", self._make_gh_json([older, latest])],
+                gh_runner=fake_gh,
+                git_runner=fake_git,
+                root=tmp_path,
+            )
+            self.assertEqual(rc, 0)
+            status = (tmp_path / ".autonomy" / "ci_status.md").read_text(encoding="utf-8")
+            last_run = (tmp_path / ".autonomy" / "last_run.md").read_text(encoding="utf-8")
+            self.assertIn("46256167622", status)
+            self.assertIn("2572eff", status)
+            self.assertIn("success", status)
+            self.assertIn("46256167622", last_run)
+            self.assertIn("2572eff", last_run)
+            self.assertNotIn("46236975573", status)
+
+    def test_fails_when_no_green_run_exists(self) -> None:
+        all_failures = [
+            {
+                "databaseId": 1,
+                "headBranch": "main",
+                "headSha": "aaaa",
+                "status": "completed",
+                "conclusion": "failure",
+                "createdAt": "2026-11-29T11:13:23Z",
+                "url": "https://example.com/runs/1",
+            }
+        ]
+
+        def fake_gh(args: list[str]) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(
+                args=args, returncode=0, stdout=self._make_gh_json(all_failures), stderr=""
+            )
+
+        def fake_git(args: list[str]) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(args=args, returncode=0, stdout="aaaa\n", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / ".autonomy").mkdir()
+            mod = _load_record_module()
+            rc = mod.main(
+                ["--gh-json", self._make_gh_json(all_failures)],
+                gh_runner=fake_gh,
+                git_runner=fake_git,
+                root=tmp_path,
+            )
+        self.assertNotEqual(rc, 0)
+
+    def test_fails_when_latest_green_run_head_sha_diverges_from_local_head(self) -> None:
+        latest = {
+            "databaseId": 46256167622,
+            "headBranch": "main",
+            "headSha": "2572effaca0df8e7fb0dc1a9b97d720606a3e413",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-11-29T11:13:23Z",
+            "url": "https://example.com/runs/46256167622",
+        }
+
+        def fake_gh(args: list[str]) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(
+                args=args, returncode=0, stdout=self._make_gh_json([latest]), stderr=""
+            )
+
+        def fake_git(args: list[str]) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(args=args, returncode=0, stdout="deadbeef\n", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / ".autonomy").mkdir()
+            mod = _load_record_module()
+            rc = mod.main(
+                ["--gh-json", self._make_gh_json([latest])],
+                gh_runner=fake_gh,
+                git_runner=fake_git,
+                root=tmp_path,
+            )
+        self.assertNotEqual(rc, 0)
+
+
+def _load_record_module():
+    """Load ``scripts/record_latest_green_run.py`` by path (it isn't importable as a package
+    when the test file is executed directly as ``python3 scripts/test_ci_checks.py``)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "record_latest_green_run", RECORD_LATEST_GREEN_RUN
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 if __name__ == "__main__":

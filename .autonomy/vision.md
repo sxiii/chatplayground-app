@@ -471,7 +471,7 @@ while keeping the main content in a WebView.
 
 272. **[x] [MEDIUM] Add ktlint self-test for `standard:multiline-expression-wrapping`**: DONE — `scripts/test_ci_checks.py::KotlinStyleGuardTest.test_fails_when_multiline_expression_starts_on_same_line` (line 205) creates a known-bad `.kt` whose multiline expression starts mid-line after `=` and asserts exit code 1; `test_passes_when_multiline_expression_starts_on_new_line` (line 212) asserts exit 0 for the good form. Catches this ktlint rule before a worker round-trip.
 
-273. **[LOW] Auto-record latest green run into `.autonomy/ci_status.md` and `last_run.md`**: at the end of each cron cycle, query `gh run list` for the latest green `main` run and update the autonomy status files so records never lag worker state.
+273. **[x] [LOW] Auto-record latest green run into `.autonomy/ci_status.md` and `last_run.md`**: DONE 2026-11-29. Added `scripts/record_latest_green_run.py` (pure stdlib + `gh`/`git`) that identifies the latest completed+success `main` run via `gh run list`, cross-checks its `headSha` against local `git rev-parse HEAD`, and writes `.autonomy/ci_status.md` + `.autonomy/last_run.md`. Exit 0 on success; non-zero when no green main run exists or HEAD diverges from the worker (nothing to record yet). Wired into `.github/workflows/build.yml` as a CI step after `Verify CI Checks Reject Bad Input`. Self-tested by `scripts/test_ci_checks.py::RecordLatestGreenRunTest` (3 tests: happy path, no-green-run failure, HEAD-sha divergence failure). Live run recorded `46256167622` / push `2572eff` into both autonomy files; all 38 self-tests pass. Exit code 0.
 
 ## Last Run (2026-11-28, run 29 — `--fix` blank-first-line fix)
 

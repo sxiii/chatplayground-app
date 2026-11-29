@@ -106,6 +106,9 @@ jobs:
       - name: Verify CI Checks Reject Bad Input
         run: python3 scripts/test_ci_checks.py
 
+      - name: Record Latest Green Run into Autonomy Status Files
+        run: python3 scripts/record_latest_green_run.py
+
       - name: Verify Dependencies
         run: |
           ./gradlew androidDependencies --stacktrace --console=plain
