@@ -637,5 +637,155 @@ class FunctionIndexExportGuardTest(unittest.TestCase):
             self.assertIn("count: 1", content)
 
 
+class FunctionIndexGuardTest(unittest.TestCase):
+    """`ci_check_function_index.py` must reject malformed/incomplete/stale
+    function indices and accept a freshly generated one."""
+
+    SCRIPT = REPO_ROOT / "ci_check_function_index.py"
+
+    def _write_index(self, root: Path, content: str) -> Path:
+        index = root / "docs" / "function_index.yaml"
+        index.parent.mkdir(parents=True, exist_ok=True)
+        index.write_text(content, encoding="utf-8")
+        return index
+
+    def _write_source(self, root: Path, content: str) -> Path:
+        src = root / "docs" / "FUNCTIONS.md"
+        src.parent.mkdir(parents=True, exist_ok=True)
+        src.write_text(content, encoding="utf-8")
+        return src
+
+    def test_fails_when_index_file_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n")
+            result = run_guard(self.SCRIPT, Path(tmp), "--index", str(Path(tmp) / "docs" / "function_index.yaml"), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("function_index.yaml", result.stdout)
+
+    def test_fails_when_index_misses_a_required_key(self) -> None:
+        bad = "source: docs/FUNCTIONS.md\ncount: 1\nfunctions: []\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n")
+            self._write_index(Path(tmp), bad)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_count_mismatches_entries(self) -> None:
+        bad = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 2\n"
+            "functions:\n"
+            "  - name: foo\n"
+            "    signature: foo()\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n")
+            self._write_index(Path(tmp), bad)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("count", result.stdout.lower())
+
+    def test_fails_when_entry_misses_a_schema_key(self) -> None:
+        bad = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - name: foo\n"
+            "    signature: foo()\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n")
+            self._write_index(Path(tmp), bad)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_entry_has_empty_name(self) -> None:
+        bad = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - name: \"\"\n"
+            "    section: 1\n"
+            "    section_title: \"Section\"\n"
+            "    signature: foo()\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n")
+            self._write_index(Path(tmp), bad)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_line_number_is_invalid(self) -> None:
+        bad = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - name: foo\n"
+            "    section: 1\n"
+            "    section_title: \"Section\"\n"
+            "    signature: foo()\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 0\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n# f\n")
+            self._write_index(Path(tmp), bad)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_index_is_stale_vs_source(self) -> None:
+        fresh = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - name: stale\n"
+            "    section: 1\n"
+            "    section_title: \"Section\"\n"
+            "    signature: stale()\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 2\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n## 1. Section\n- **`fresh()`**: fresh desc.\n")
+            self._write_index(Path(tmp), fresh)
+            result = run_guard(self.SCRIPT, Path(tmp), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("stale", result.stdout.lower())
+        self.assertIn("export_function_index.py", result.stdout)
+
+    def test_passes_with_freshly_generated_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_source(Path(tmp), "# Functions\n## 1. Section\n- **`fresh()`**: fresh desc.\n")
+            index = self._write_index(Path(tmp), "")
+            # A freshly generated committed index must pass the freshness check:
+            # generate it with the exporter exactly as the repo commits it, then
+            # the guard compares committed vs fresh export and finds them equal.
+            export = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts" / "export_function_index.py"),
+                 str(Path(tmp) / "docs" / "FUNCTIONS.md"), str(index)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(export.returncode, 0, export.stdout)
+            result = run_guard(
+                self.SCRIPT,
+                Path(tmp),
+                "--source",
+                str(Path(tmp) / "docs" / "FUNCTIONS.md"),
+                "--index",
+                str(index),
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -14,6 +14,7 @@ Defaults read/write from the repo root-relative paths below.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -39,7 +40,7 @@ def parse_function_index(src: Path) -> list[dict]:
     current_section: str | None = None
     current_section_title: str | None = None
 
-    for raw in src.read_text(encoding="utf-8").splitlines():
+    for line_no, raw in enumerate(src.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.rstrip("\n")
 
         m = SECTION_RE.match(line)
@@ -62,6 +63,7 @@ def parse_function_index(src: Path) -> list[dict]:
                     "name": name or sig.split("(")[0].strip(),
                     "description": "",
                     "source": "heading",
+                    "line": line_no,
                 }
             )
             continue
@@ -78,6 +80,7 @@ def parse_function_index(src: Path) -> list[dict]:
                 "name": name or sig.split("(")[0].strip(),
                 "description": desc,
                 "source": "list",
+                "line": line_no,
             }
             # Merge with a preceding heading-only entry that has no description.
             if entries and entries[-1]["signature"] == entry["signature"] and not entries[-1]["description"]:
@@ -91,11 +94,12 @@ def parse_function_index(src: Path) -> list[dict]:
 
 
 def yaml_scalar(value: str) -> str:
-    # Quote any non-trivial scalar to keep YAML stable and readable.
-    if value == "" or value in ("true", "false", "null", "yes", "no", "on", "off"):
+    # JSON double-quoted strings are valid YAML scalars, so escaping quotes and
+    # backslashes stays correct for descriptions that contain them.
+    if value == "":
         return '""'
-    needs_quote = any(ch in value for ch in ":#{}[]&*!|>'\"%@,` \t\n-") or value.startswith(("-", "?")) or value.endswith(":")
-    return f'"{value}"' if needs_quote else value
+    needs_quote = any(ch in value for ch in ":#{}[]&*!|>'\"%@,` \t\n-") or value.startswith(("?",))
+    return json.dumps(value, ensure_ascii=False) if needs_quote else value
 
 
 def emit_yaml(entries: list[dict]) -> str:
@@ -116,6 +120,7 @@ def emit_yaml(entries: list[dict]) -> str:
         lines.append("    signature: " + yaml_scalar(e["signature"]))
         lines.append("    description: " + yaml_scalar(e["description"]))
         lines.append("    source: " + yaml_scalar(e["source"]))
+        lines.append("    line: " + str(e["line"]))
     lines.append("")
     return "\n".join(lines)
 

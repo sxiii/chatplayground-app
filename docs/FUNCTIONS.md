@@ -165,3 +165,18 @@ cleared. This is a constants-only utility and has no runtime side effects.
 - **`ShadowAlertDialog.getLatestAlertDialog()` returns null** in Robolectric 4.18.1 even when an `AlertDialog` is showing, while `ShadowAlertDialog.getLatestDialog()` correctly returns the live `androidx.appcompat.app.AlertDialog`.
 - **Rule**: tests asserting a visible alert dialog must read `getLatestDialog()` and cast to `AlertDialog`, e.g. `val alert = ShadowAlertDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog`. Do not assert non-null on `getLatestAlertDialog()` — it will always be null regardless of dialog state.
 - **Affected tests**: `MainActivitySiteDataTest` (origin listing, delete-origin click, empty-state) already uses the `getLatestDialog()` cast pattern. Any future dialog test must follow it.
+
+## 11. Function Index Export & Structure Guard
+
+### `scripts/export_function_index.py` (documentation → YAML exporter)
+- **Purpose:** Parses the `##`/`###`/list-item structure of this document and emits the machine-readable index `docs/function_index.yaml` so agents can verify documented functions without parsing Markdown.
+- **Entry schema:** every entry carries `section`, `section_title`, `name`, `signature`, `description`, `source` (`heading`, `list` or `heading+list`) and `line` (the 1-based line in this document where the entry was declared).
+- **Quoting:** scalar values are emitted as JSON-compatible double-quoted strings (`json.dumps`), so descriptions containing `"` or `\` remain valid YAML. A bare scalar is used only when the value contains no YAML-special characters.
+- **Usage:** `python3 scripts/export_function_index.py [docs/FUNCTIONS.md] [docs/function_index.yaml]` — defaults read/write the two repository paths above.
+
+### `ci_check_function_index.py` (index structure & freshness guard)
+- **Purpose:** Fails CI when the exported index is malformed, incomplete, or out of date with this document.
+- **Structure checks:** the index must declare `format`, `source`, `count` and `functions`; `count` must equal the number of entries; every entry must contain all seven schema keys; `name` must be non-empty; `line` must be a positive integer within the source document.
+- **Freshness check:** the committed `docs/function_index.yaml` must byte-for-byte equal a fresh export from `docs/FUNCTIONS.md`; otherwise the guard fails with the command needed to regenerate it.
+- **Usage:** `python3 ci_check_function_index.py [--index docs/function_index.yaml] [--source docs/FUNCTIONS.md]`.
+- **Self-test:** `scripts/test_ci_checks.py::FunctionIndexGuardTest` proves the guard rejects a missing file, a missing key, a count mismatch, an empty name, an invalid line number and a stale index, and accepts a freshly generated index.

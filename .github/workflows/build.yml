@@ -106,6 +106,9 @@ jobs:
       - name: Verify CI Checks Reject Bad Input
         run: python3 scripts/test_ci_checks.py
 
+      - name: Verify Function Index Structure & Freshness
+        run: python3 ci_check_function_index.py
+
       - name: Record Latest Green Run into Autonomy Status Files
         env:
           GH_TOKEN: ${{ github.token }}
