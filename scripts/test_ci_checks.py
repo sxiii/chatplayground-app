@@ -523,5 +523,27 @@ def _load_record_module():
     return mod
 
 
+class FunctionIndexExportGuardTest(unittest.TestCase):
+    """`scripts/export_function_index.py` must parse FUNCTIONS.md and produce YAML."""
+
+    def test_exports_function_index(self) -> None:
+        script = REPO_ROOT / "scripts" / "export_function_index.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            docs_dir = tmp_path / "docs"
+            docs_dir.mkdir()
+            (docs_dir / "FUNCTIONS.md").write_text(
+                "# Functions\n\n## 3. Application Runtime Functions\n- **`foo()`**: Does something.\n",
+                encoding="utf-8",
+            )
+            result = run_guard(script, tmp_path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            yaml_out = docs_dir / "function_index.yaml"
+            self.assertTrue(yaml_out.exists())
+            content = yaml_out.read_text(encoding="utf-8")
+            self.assertIn("name: foo", content)
+            self.assertIn("count: 1", content)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
