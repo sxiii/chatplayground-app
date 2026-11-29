@@ -47,11 +47,10 @@ class ShortcutRegistryTest {
         for (shortcut in ShortcutRegistry.allShortcuts()) {
             val expectedFile = File(drawablesDir, "${shortcut.iconRes}.xml")
             val hasDrawable = expectedFile.exists()
-            assertTrue(
-                "No drawable resource ships for shortcut '${shortcut.id}' "
-                    + "icon '${shortcut.iconRes}' (expected $expectedFile)",
-                hasDrawable,
-            )
+            val message =
+                "No drawable resource ships for shortcut '${shortcut.id}' " +
+                    "icon '${shortcut.iconRes}' (expected $expectedFile)"
+            assertTrue(message, hasDrawable)
         }
     }
 }
