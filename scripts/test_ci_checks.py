@@ -24,6 +24,8 @@ defect (or started rejecting valid input).
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +34,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
+
+PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
 
 CI_CHECK_TESTS = REPO_ROOT / "ci_check_tests.py"
 CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
@@ -388,6 +392,30 @@ class CoverageGuardTest(unittest.TestCase):
             write_file(tmp_path, "ci_coverage_allowlist.txt", "AndroidOnly.kt\n")
             result = run_guard(CI_CHECK_COVERAGE, tmp_path)
         self.assertEqual(result.returncode, 0, result.stdout)
+
+
+class PrePushHookTest(unittest.TestCase):
+    """The ``.githooks/pre-push`` hook must block pushes that violate Kotlin style."""
+
+    def test_hook_exists_and_is_executable(self) -> None:
+        self.assertTrue(PRE_PUSH_HOOK.exists(), f"missing {PRE_PUSH_HOOK}")
+        self.assertTrue(os.access(str(PRE_PUSH_HOOK), os.X_OK), f"{PRE_PUSH_HOOK} not executable")
+
+    def test_hook_blocks_push_with_style_violation(self) -> None:
+        """A pushed .kt file missing a final newline must cause exit non-zero."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "Bad.kt"
+            bad.write_text("class Bad\nclass Worse", encoding="utf-8")  # no final newline
+            result = run_guard(PRE_PUSH_HOOK, REPO_ROOT, str(bad))
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("final-newline", result.stdout.lower())
+
+    def test_hook_allows_clean_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "Good.kt"
+            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            result = run_guard(PRE_PUSH_HOOK, REPO_ROOT, str(good))
+            self.assertEqual(result.returncode, 0, result.stdout)
 
 
 if __name__ == "__main__":

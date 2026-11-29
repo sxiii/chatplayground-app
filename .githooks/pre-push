@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Pre-push hook: run ``scripts/check_kotlin_style.py`` on every Kotlin file
+touched by the push, blocking the push on any style violation.
+
+This catches ktlint-class failures (missing final newline, trailing
+whitespace, tab indentation, unused imports) locally in ~1s instead of after
+a multi-minute GitHub worker round-trip.
+
+Usage: activate via ``git config core.hooksPath .githooks``.
+
+The hook reads the list of changed Kotlin files from its arguments (git
+passes them as ``-- <file>...``) or, when none are given, from the
+``GIT_PUSH_HOOK_CHECK_FILES`` environment variable (used by the self-test in
+``scripts/test_ci_checks.py``).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECK_KOTLIN_STYLE = ROOT / "scripts" / "check_kotlin_style.py"
+
+
+def collect_changed_kt_files(argv: list[str]) -> list[str]:
+    """Return Kotlin file paths from argv (after a leading '--') or env var."""
+    files: list[str] = []
+    if argv:
+        # Strip a leading '--' separator git pre-push may pass.
+        start = 1 if argv and argv[0] == "--" else 0
+        files.extend(argv[start:])
+    else:
+        env = os.environ.get("GIT_PUSH_HOOK_CHECK_FILES", "")
+        files.extend(env.split()) if env else None
+    return [f for f in files if f.endswith(".kt")]
+
+
+def main(argv: list[str]) -> int:
+    files = collect_changed_kt_files(argv)
+    if not files:
+        print("pre-push hook: no Kotlin files to check — allowing push")
+        return 0
+
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, str(CHECK_KOTLIN_STYLE), *files],
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+
+    if result.returncode != 0:
+        print(
+            "pre-push hook: Kotlin style violations found — push blocked. "
+            "Run `python3 scripts/check_kotlin_style.py --fix` on the listed files.",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"pre-push hook: {len(files)} Kotlin file(s) clean — push allowed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
