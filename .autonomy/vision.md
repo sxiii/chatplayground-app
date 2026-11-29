@@ -469,6 +469,10 @@ while keeping the main content in a WebView.
 270. **[x] [MEDIUM] "Clear All" in the Site Data dialog is not covered by tests**: DONE 2026-11-29. Added `MainActivitySiteDataTest.siteDataDialogClearAllInvokesAllDataDealerAndShowsToast` clicking the neutral `DialogInterface.BUTTON_NEUTRAL` button and asserting `allDataDeleter` was invoked once. Worker run `46206878843` (push `a1113ba`) green — full build, unit tests, lint, ktlint, JaCoCo all green. Acceptance met.
 271. **[ ] [LOW] Refresh-after-delete loops on every item click**: `presentSiteDataDialog` now calls `showSiteDataManagementDialog` after each per-site delete, so a user clearing N origins triggers N dialogs; acceptable but worth a guard against re-entrant presentation. Acceptance: decide dismiss-vs-refresh per product intent and record the decision, or assert only one dialog is live at a time.
 
+272. **[MEDIUM] Add ktlint self-test for `standard:multiline-expression-wrapping`**: Commit `5d20afb` claimed to fix `WebStorageManager.kt:95` but left the expression starting mid-line, so CI still failed at the rule. The local `scripts/check_kotlin_style.py` heuristic did not catch it (it flagged OK). Add a self-test to `scripts/test_ci_checks.py` with a known-bad `.kt` file whose multiline expression starts mid-line after `=`, asserting exit code 1, plus a known-good file asserting exit 0 — so this class of failure surfaces before a worker round-trip.
+
+273. **[LOW] Auto-record latest green run into `.autonomy/ci_status.md` and `last_run.md`**: at the end of each cron cycle, query `gh run list` for the latest green `main` run and update the autonomy status files so records never lag worker state.
+
 ## Last Run (2026-11-28, run 29 — `--fix` blank-first-line fix)
 
 ### Baseline
