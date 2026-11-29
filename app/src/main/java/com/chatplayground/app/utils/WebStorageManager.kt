@@ -92,9 +92,10 @@ object WebStorageManager {
         activity: Activity,
         origins: List<String>,
     ) {
-        val dismissListener = DialogInterface.OnDismissListener {
-            siteDataDialogDepth.decrementAndGet()
-        }
+        val dismissListener =
+            DialogInterface.OnDismissListener {
+                siteDataDialogDepth.decrementAndGet()
+            }
 
         if (origins.isEmpty()) {
             AlertDialog.Builder(activity)
