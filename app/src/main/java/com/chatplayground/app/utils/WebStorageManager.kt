@@ -115,6 +115,10 @@ object WebStorageManager {
                 Toast.makeText(activity, "Cleared $origin", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 // Refresh so the cleared origin disappears without reopening the menu.
+                // Release the guard explicitly: we're dismissing the dialog and about
+                // to re-present. The OnDismissListener may fire asynchronously (e.g.
+                // under Robolectric), so don't rely on it here.
+                siteDataDialogDepth.set(0)
                 showSiteDataManagementDialog(activity)
             }
             .setNeutralButton("Clear All") { dialog, _ ->
