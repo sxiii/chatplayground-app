@@ -278,7 +278,7 @@ while keeping the main content in a WebView.
 
 231. **[ ] [MEDIUM] Immersive mode seam-first implementation**: Add a pure-JVM state/persistence layer plus a thin Android window-insets adapter; acceptance includes a failing-then-green test before adapter wiring.
 232. **[x] [MEDIUM] Per-site WebStorage UI**: DONE 2026-11-28. Menu "Site Data" lists origins via `WebStorageManager.getOrigins` and clears a selected origin through `originDeleter`; covered by `MainActivitySiteDataTest` (list/read, deleteOrigin click, empty state). Seams reset by `SingletonCleanupRule`.
-233. **[x] [LOW] CI coverage guard**: Add a Python guard for new Kotlin production files without applicable tests, with explicit Android-only allowlisting. DONE 2026-11-29. Added `ci_check_coverage.py` + self-tests in `scripts/test_ci_checks.py` + allowlist `ci_coverage_allowlist.txt`; wired into `.github/workflows/build.yml` as "Check Test Coverage" step after autonomy dirs. CI run pending on push.
+233. **[x] [LOW] CI coverage guard**: Add a Python guard for new Kotlin production files without applicable tests, with explicit Android-only allowlisting. DONE 2026-11-29. Added `ci_check_coverage.py` + `CoverageGuardTest` self-tests (3 cases: rejects uncovered production file, accepts covered file, accepts allowlisted file) in `scripts/test_ci_checks.py` + allowlist `ci_coverage_allowlist.txt`; wired into `.github/workflows/build.yml` as "Check Test Coverage" step after autonomy dirs. Verified green locally: `ci_check_coverage.py` OK on the tree, all 37 `test_ci_checks.py` self-tests pass. Will be re-verified by the worker on this cycle's push.
 234. **[x] [LOW] NetworkMonitor lifecycle tests**: Verify rapid repeated `observe()`/`stopObserving()` calls do not leak callbacks — `NetworkMonitorRapidLifecycleTest.kt` added, covering `rapidObserveStopAlternationLeavesZeroCallbacks` and `rapidObserveCallsLeaveExactlyOneCallback`. Committed locally; waiting for GitHub worker verification on push.
 
 ## Next Improvement Suggestions (2026-11-28, after the CI lint repair)
@@ -313,9 +313,10 @@ while keeping the main content in a WebView.
 
 ## Next Improvement Suggestions (2026-11-29, current cycle)
 
-274. **[LOW] `ci_check_coverage.py` lacks self-tests**: the coverage guard is wired into CI but has no `test_ci_checks.py` self-tests proving it rejects an uncovered production file and accepts a covered/allowlisted one — unlike every other guard (tests, robolectric SDK, autonomy dirs, Kotlin style). Acceptance: add `CoverageGuardTest` cases mirroring the other guards' self-test pattern.
+274. **[x] [LOW] `ci_check_coverage.py` lacks self-tests**: DONE. `CoverageGuardTest` in `scripts/test_ci_checks.py` covers 3 cases — rejects uncovered production file, accepts covered file, accepts allowlisted file — and all 37 self-tests pass locally (verified 2026-11-29). This item was mislabeled; the guard is tested.
 275. **[LOW] `.githooks/pre-push` check run only on committed files, not working-tree files**: `check_kotlin_style.py --fix` is available but agents must remember to run it before push. Add a documented one-command pre-push verification that checks only changed Kotlin files against the style guard and fails before a worker round-trip (vision item 249).
 276. **[MEDIUM] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown (vision item 252).
+277. **[LOW] Sync `.autonomy/ci_status.md` / `last_run.md` to latest green run every cycle**: `scripts/record_latest_green_run.py` exists and is wired into CI, but autonomy files drifted behind worker state (recorded `46266989954` while latest green was `46267654485`). Acceptance: each cron run calls `python3 scripts/record_latest_green_run.py` before committing so status files never lag worker state.
 
 ## Last Run (2026-11-28, run 23 — Site Data dialog Robolectric shadow fix)
 
@@ -503,4 +504,4 @@ while keeping the main content in a WebView.
 
 ### Next Actions
 - Push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
-- Open suggestions: item 270 (Clear All test), item 271 (re-entrant dialog guard), item 231 (immersive mode seam), item 233 (CI coverage guard).
+- Open suggestions: item 270 (Clear All test), item 271 (re-entrant dialog guard), item 231 (immersive mode seam).
