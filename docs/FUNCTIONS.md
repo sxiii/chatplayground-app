@@ -154,3 +154,8 @@ cleared. This is a constants-only utility and has no runtime side effects.
 
 ## 9. Test Utility: Singleton Cleanup (`SingletonCleanupRule`)
 - **TestWatcher**: Shared JUnit rule that resets `AppLock`, `DesktopModeHandler`, and `SecureStorage` seams after every test to prevent cross-test state contamination.
+
+## 10. Robolectric 4.18.1 Dialog Shadow Quirk
+- **`ShadowAlertDialog.getLatestAlertDialog()` returns null** in Robolectric 4.18.1 even when an `AlertDialog` is showing, while `ShadowAlertDialog.getLatestDialog()` correctly returns the live `androidx.appcompat.app.AlertDialog`.
+- **Rule**: tests asserting a visible alert dialog must read `getLatestDialog()` and cast to `AlertDialog`, e.g. `val alert = ShadowAlertDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog`. Do not assert non-null on `getLatestAlertDialog()` — it will always be null regardless of dialog state.
+- **Affected tests**: `MainActivitySiteDataTest` (origin listing, delete-origin click, empty-state) already uses the `getLatestDialog()` cast pattern. Any future dialog test must follow it.
