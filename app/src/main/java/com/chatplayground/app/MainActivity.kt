@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
         val primaryError: Int,
         val cancelled: Boolean,
     )
+
     internal var gestureNavigationHandler =
         GestureNavigationHandler(
             target = this,
