@@ -180,3 +180,11 @@ cleared. This is a constants-only utility and has no runtime side effects.
 - **Freshness check:** the committed `docs/function_index.yaml` must byte-for-byte equal a fresh export from `docs/FUNCTIONS.md`; otherwise the guard fails with the command needed to regenerate it.
 - **Usage:** `python3 ci_check_function_index.py [--index docs/function_index.yaml] [--source docs/FUNCTIONS.md]`.
 - **Self-test:** `scripts/test_ci_checks.py::FunctionIndexGuardTest` proves the guard rejects a missing file, a missing key, a count mismatch, an empty name, an invalid line number and a stale index, and accepts a freshly generated index.
+
+### `ci_check_function_index_coverage.py` (code → index coverage guard)
+- **Purpose:** The structure guard above proves the *index* is well-formed; this guard proves the *code* is actually represented in it. It fails CI when a public Kotlin function under `app/src/main/java` has no entry in `docs/function_index.yaml`.
+- **Detection:** scans `fun` declarations, skipping `private`/`internal`/`protected`/`override` (overrides re-document the interface they implement) and `*ForTesting` seams, which exist only so unit tests can reset singletons and are not published surface.
+- **Matching:** index entry names are written for humans ("Loading Indicator", "`putString` / `getString`"), so each name is split into identifier tokens and a function counts as documented when its own name is one of those tokens — no index format change required.
+- **Ratchet:** `ci_function_index_coverage_allowlist.txt` holds the pre-guard backlog of undocumented functions. It is shrink-only: delete a line when the function is documented, never add one to silence new code.
+- **Usage:** `python3 ci_check_function_index_coverage.py [--main app/src/main/java] [--index docs/function_index.yaml] [--allowlist ci_function_index_coverage_allowlist.txt]`.
+- **Self-test:** `scripts/test_ci_checks.py::FunctionIndexCoverageGuardTest` covers the missing-function failure, the allowlist escape, the fully-documented pass, and that `open`/`abstract` functions are still checked.

@@ -41,6 +41,7 @@ CI_CHECK_TESTS = REPO_ROOT / "ci_check_tests.py"
 CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
 CI_CHECK_AUTONOMY = REPO_ROOT / "ci_check_autonomy_dirs.py"
 CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
+CI_CHECK_FUNCTION_INDEX_COVERAGE = REPO_ROOT / "ci_check_function_index_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
@@ -635,6 +636,155 @@ class FunctionIndexExportGuardTest(unittest.TestCase):
             content = yaml_out.read_text(encoding="utf-8")
             self.assertIn("name: foo", content)
             self.assertIn("count: 1", content)
+
+
+class FunctionIndexCoverageGuardTest(unittest.TestCase):
+    """`ci_check_function_index_coverage.py` must fail when code has public
+    functions missing from `docs/function_index.yaml` (unless allowlisted)."""
+
+    SCRIPT = REPO_ROOT / "ci_check_function_index_coverage.py"
+
+    def _write_index(self, root: Path, content: str) -> Path:
+        idx = root / "docs" / "function_index.yaml"
+        idx.parent.mkdir(parents=True, exist_ok=True)
+        idx.write_text(content, encoding="utf-8")
+        return idx
+
+    def _write_allowlist(self, root: Path, content: str) -> Path:
+        al = root / "ci_function_index_coverage_allowlist.txt"
+        al.write_text(content, encoding="utf-8")
+        return al
+
+    def _write_kotlin(self, root: Path, relpath: str, content: str) -> Path:
+        p = root / relpath
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def test_fails_when_public_function_missing_from_index(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun documented() = 1\n\n"
+            "  fun undocumented() = 2\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("undocumented", result.stdout)
+
+    def test_passes_when_missing_function_is_allowlisted(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun documented() = 1\n\n"
+            "  fun undocumented() = 2\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_allowlist(tmp, "# allowlist function names\nundocumented\n")
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_all_public_functions_are_in_index(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 2\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: undocumented\n"
+            "    signature: \"undocumented()\"\n"
+            "    description: \"u\"\n"
+            "    source: list\n"
+            "    line: 2\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun documented() = 1\n\n"
+            "  fun undocumented() = 2\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+
+    def test_fails_when_open_and_abstract_functions_are_undocumented(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "abstract class Base {\n"
+            "  abstract fun inheritedOpen()\n\n"
+            "  open fun openHook() = 1\n\n"
+            "  fun documented() = 2\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Base.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("inheritedOpen", result.stdout)
+        self.assertIn("openHook", result.stdout)
 
 
 class FunctionIndexGuardTest(unittest.TestCase):

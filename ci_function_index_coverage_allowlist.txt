@@ -1,0 +1,78 @@
+# Baseline allowlist for ci_check_function_index_coverage.py
+#
+# Every name below is a public Kotlin function that existed before the coverage
+# guard landed and has no entry in docs/function_index.yaml. The list is a
+# SHRINK-ONLY ratchet: delete a line as soon as the function is documented in
+# docs/FUNCTIONS.md, and never add a line to silence a new function — document
+# it instead. New names here mean the guard is being bypassed.
+#
+# Regenerate/inspect with: python3 ci_check_function_index_coverage.py
+
+# MainActivity.kt
+getWebView
+
+# NetworkMonitor.kt (docs still describe the older observeNetworkState() API)
+checkConnectivity
+observe
+stopObserving
+
+# security/AppLock.kt
+isLocked
+unlock
+
+# security/EncryptedStore.kt
+remove
+contains
+clear
+
+# security/SecureStorage.kt
+authenticate
+remove
+contains
+clear
+
+# utils/DataClearer.kt
+clearAllData
+
+# utils/DeepLinkResolver.kt
+isDeepLink
+
+# utils/DesktopModeHandler.kt
+applyTo
+
+# utils/DownloadNotifier.kt
+downloadStarted
+downloadCompleted
+
+# utils/GestureNavigationHandler.kt
+handleFling
+
+# utils/GestureNavigationTarget.kt
+canGoBack
+canGoForward
+canContentScrollHorizontally
+
+# utils/ImmersiveModeState.kt
+applyTo
+
+# utils/LinkRouter.kt
+isExternalScheme
+
+# utils/NavigationRetryPolicy.kt
+shouldRetry
+recordRetry
+reset
+
+# utils/NotificationService.kt
+getCurrentToken
+getDisplayedNotifications
+
+# utils/ShortcutHelper.kt
+registerShortcuts
+
+# utils/ShortcutRegistry.kt
+allShortcuts
+shortcutById
+
+# utils/UrlProvider.kt
+getChatPlaygroundUrl
