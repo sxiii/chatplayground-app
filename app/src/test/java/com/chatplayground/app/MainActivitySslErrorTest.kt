@@ -21,7 +21,10 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySslErrorTest {
     private fun sslError(): SslError {
-        return mockk<SslError>(relaxed = true)
+        return mockk {
+            every { primaryError } returns -1
+            every { url } returns "https://chatplayground.ai"
+        }
     }
 
     @Test
@@ -47,7 +50,9 @@ class MainActivitySslErrorTest {
         client.onReceivedSslError(webView, handler, sslError())
 
         assertEquals(1, activity.sslErrorDecisions.size)
-        assertTrue(activity.sslErrorDecisions.all { it.cancelled })
-        assertTrue(activity.sslErrorDecisions.all { it.primaryError != 0 })
+        val decision = activity.sslErrorDecisions.single()
+        assertTrue(decision.cancelled)
+        assertEquals(-1, decision.primaryError)
+        assertEquals("https://chatplayground.ai", decision.url)
     }
 }
