@@ -55,6 +55,21 @@ import com.chatplayground.app.utils.WebViewDebugging
 class MainActivity : AppCompatActivity(), GestureNavigationTarget {
     internal lateinit var webView: WebView
     internal val navigationRetryPolicy = NavigationRetryPolicy(maxRetries = 3)
+
+    /**
+     * Records every SSL error decision made by [onReceivedSslError] so the
+     * fail-closed policy is observable without weakening the security boundary.
+     * Each entry is cancelled=true because the connection is never allowed to
+     * proceed on a certificate error.
+     */
+    internal val sslErrorDecisions = mutableListOf<SslErrorDecision>()
+
+    /** One recorded SSL error decision. */
+    data class SslErrorDecision(
+        val url: String?,
+        val primaryError: Int,
+        val cancelled: Boolean,
+    )
     internal var gestureNavigationHandler =
         GestureNavigationHandler(
             target = this,
@@ -309,6 +324,13 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
                     Log.w(
                         "MainActivity",
                         "SSL error (${error?.primaryError}) for ${error?.url} — cancelling connection",
+                    )
+                    sslErrorDecisions.add(
+                        SslErrorDecision(
+                            url = error?.url,
+                            primaryError = error?.primaryError ?: -1,
+                            cancelled = true,
+                        ),
                     )
                     handler?.cancel()
                 }

@@ -34,4 +34,18 @@ class MainActivitySslErrorTest {
         verify { handler.cancel() }
         verify(exactly = 0) { handler.proceed() }
     }
+
+    @Test
+    fun sslErrorDecisionRecordsCancelled() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        val webView = activity.getWebView()
+        val client = webView.webViewClient
+
+        val handler = mockk<SslErrorHandler>(relaxed = true)
+        client.onReceivedSslError(webView, handler, sslError())
+
+        assertEquals(1, activity.sslErrorDecisions.size)
+        assertTrue(activity.sslErrorDecisions.all { it.cancelled })
+        assertTrue(activity.sslErrorDecisions.all { it.primaryError != 0 })
+    }
 }
