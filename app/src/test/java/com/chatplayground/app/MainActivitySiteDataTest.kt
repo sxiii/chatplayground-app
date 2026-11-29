@@ -192,4 +192,24 @@ class MainActivitySiteDataTest {
         val alert = dialog as AlertDialog
         assertNotNull("Site Data dialog should be an alert dialog", alert)
     }
+
+    @Test
+    fun siteDataDialogNotReEnteredWhenAlreadyPresenting() {
+        WebStorageManager.originFetcher = { callback -> callback.onReceiveValue(emptyMap<Any, Any>()) }
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        WebStorageManager.showSiteDataManagementDialog(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val firstDialog = ShadowAlertDialog.getLatestDialog()
+        assertNotNull("First Site Data dialog should be shown", firstDialog)
+
+        // Re-entering while a dialog is already live must not stack a second one.
+        WebStorageManager.showSiteDataManagementDialog(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val latestDialog = ShadowAlertDialog.getLatestDialog()
+        assertNotNull("A dialog should still be present", latestDialog)
+        assertEquals("Only one dialog should be live at a time", firstDialog, latestDialog)
+    }
 }

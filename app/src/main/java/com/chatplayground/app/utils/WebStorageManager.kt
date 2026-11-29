@@ -6,6 +6,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebStorage
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Manages WebStorage (localStorage, IndexedDB, etc.) origins and deletion.
@@ -29,6 +30,16 @@ object WebStorageManager {
     var allDataDeleter: () -> Unit = {
         WebStorage.getInstance().deleteAllData()
     }
+
+    /**
+     * Dialog depth counter used to guard against re-entrant presentation of the
+     * Site Data dialog. Incremented when a dialog is shown and decremented when
+     * it is dismissed, so only one dialog is ever live at a time. The legitimate
+     * refresh-after-delete path (delete a per-site origin, dismiss, then re-fetch
+     * origins and re-present) decrements before re-invoking, so it is not blocked.
+     */
+    @Volatile
+    private val siteDataDialogDepth = AtomicInteger(0)
 
     fun getOrigins(callback: (List<String>) -> Unit) {
         originFetcher { map ->
@@ -59,8 +70,14 @@ object WebStorageManager {
     /**
      * Shows a dialog listing WebStorage origins. Selecting an origin clears that
      * origin; "Clear All" clears every origin. Empty storage shows a message only.
+     *
+     * Guarded against re-entrant presentation: a call while a dialog is already
+     * live (depth > 0) returns early so only one dialog is ever presented at a
+     * time. The guard is released via [AlertDialog.OnDismissListener].
      */
     fun showSiteDataManagementDialog(activity: Activity) {
+        if (siteDataDialogDepth.get() > 0) return
+        siteDataDialogDepth.incrementAndGet()
         getOrigins { origins ->
             val present = Runnable { presentSiteDataDialog(activity, origins) }
             if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -75,11 +92,16 @@ object WebStorageManager {
         activity: Activity,
         origins: List<String>,
     ) {
+        val dismissListener = AlertDialog.OnDismissListener { _ ->
+            siteDataDialogDepth.decrementAndGet()
+        }
+
         if (origins.isEmpty()) {
             AlertDialog.Builder(activity)
                 .setTitle("Site Data")
                 .setMessage("No site data currently stored.")
                 .setNegativeButton("Close") { dialog, _ -> dialog.dismiss() }
+                .setOnDismissListener(dismissListener)
                 .show()
             return
         }
@@ -93,6 +115,9 @@ object WebStorageManager {
                 Toast.makeText(activity, "Cleared $origin", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 // Refresh so the cleared origin disappears without reopening the menu.
+                // The dismiss listener decrements the depth counter, so the
+                // re-entrant call below is not blocked by the re-entrant guard.
+                siteDataDialogDepth.decrementAndGet()
                 showSiteDataManagementDialog(activity)
             }
             .setNeutralButton("Clear All") { dialog, _ ->
@@ -101,6 +126,7 @@ object WebStorageManager {
                 dialog.dismiss()
             }
             .setNegativeButton("Close") { dialog, _ -> dialog.dismiss() }
+            .setOnDismissListener(dismissListener)
             .show()
     }
 
@@ -108,5 +134,6 @@ object WebStorageManager {
         originFetcher = { callback -> WebStorage.getInstance().getOrigins(callback) }
         originDeleter = { origin -> WebStorage.getInstance().deleteOrigin(origin) }
         allDataDeleter = { WebStorage.getInstance().deleteAllData() }
+        siteDataDialogDepth.set(0)
     }
 }
