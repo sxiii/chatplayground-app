@@ -314,6 +314,8 @@ while keeping the main content in a WebView.
 ## Next Improvement Suggestions (2026-11-29, current cycle)
 
 274. **[x] [LOW] `ci_check_coverage.py` lacks self-tests**: DONE. `CoverageGuardTest` in `scripts/test_ci_checks.py` covers 3 cases — rejects uncovered production file, accepts covered file, accepts allowlisted file — and all 37 self-tests pass locally (verified 2026-11-29). This item was mislabeled; the guard is tested.
+275. **[ ] [LOW] Add a pre-push hook wrapper for the repository's Kotlin style guard**: provide one documented command that checks only changed Kotlin files and fails before a worker round-trip.
+276. **[ ] [MEDIUM] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown.
 275. **[LOW] `.githooks/pre-push` check run only on committed files, not working-tree files**: `check_kotlin_style.py --fix` is available but agents must remember to run it before push. Add a documented one-command pre-push verification that checks only changed Kotlin files against the style guard and fails before a worker round-trip (vision item 249).
 276. **[MEDIUM] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown (vision item 252).
 277. **[LOW] Sync `.autonomy/ci_status.md` / `last_run.md` to latest green run every cycle**: `scripts/record_latest_green_run.py` exists and is wired into CI, but autonomy files drifted behind worker state (recorded `46266989954` while latest green was `46267654485`). Acceptance: each cron run calls `python3 scripts/record_latest_green_run.py` before committing so status files never lag worker state.
