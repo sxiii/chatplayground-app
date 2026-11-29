@@ -509,3 +509,9 @@ while keeping the main content in a WebView.
 ### Next Actions
 - Push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
 - Open suggestions: item 270 (Clear All test), item 271 (re-entrant dialog guard), item 231 (immersive mode seam).
+
+## Next Improvement Suggestions (2026-11-29, current cycle)
+
+274. **[ ] [LOW] Add a pre-push hook wrapper for the repository's Kotlin style guard**: provide one documented command that checks only changed Kotlin files and fails before a worker round-trip. `.githooks/pre-push` exists and runs `scripts/check_kotlin_style.py` on every touched `.kt` file; still needs a documented single-command entry point agents run before every push (vision item 249).
+
+275. **[ ] [LOW] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown (vision item 252). Acceptance: a `scripts/export_function_index.py` (stdlib only) that parses `docs/FUNCTIONS.md` `## N.` sections and emits a YAML map of function → documented behaviour; a self-test asserts round-trip fidelity on a fixture.
