@@ -2,6 +2,7 @@ package com.chatplayground.app
 
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Test
