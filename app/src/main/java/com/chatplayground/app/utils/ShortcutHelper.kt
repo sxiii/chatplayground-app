@@ -20,7 +20,16 @@ object ShortcutHelper {
                     .setShortLabel(def.label)
                     .setLongLabel(def.label)
                     .setIntent(intent)
-                    .setIcon(IconCompat.createWithResource(context, android.R.drawable.ic_menu_info_details))
+                    .setIcon(
+                        IconCompat.createWithResource(
+                            context,
+                            context.resources.getIdentifier(
+                                def.iconRes,
+                                "drawable",
+                                context.packageName,
+                            ),
+                        )
+                    )
                     .build()
             }
         ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)

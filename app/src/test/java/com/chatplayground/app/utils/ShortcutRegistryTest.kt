@@ -1,7 +1,9 @@
 package com.chatplayground.app.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Pure-JVM regression suite for [ShortcutRegistry].
  *
@@ -36,6 +38,20 @@ class ShortcutRegistryTest {
         for (shortcut in ShortcutRegistry.allShortcuts()) {
             assertEquals(false, shortcut.label.isBlank())
             assertEquals(false, shortcut.iconRes.isBlank())
+        }
+    }
+
+    @Test
+    fun everyShortcutIconResHasMatchingDrawable() {
+        val drawablesDir = File("src/main/res/drawable")
+        for (shortcut in ShortcutRegistry.allShortcuts()) {
+            val expectedFile = File(drawablesDir, "ic_${shortcut.iconRes}.xml")
+            val hasDrawable = expectedFile.exists()
+            assertTrue(
+                "No drawable resource ships for shortcut '${shortcut.id}' "
+                    + "icon '${shortcut.iconRes}' (expected $expectedFile)",
+                hasDrawable,
+            )
         }
     }
 }
