@@ -1,11 +1,12 @@
 # CI Status
 ## Current Run
 - **GitHub status API**: **All Systems Operational**.
-- **Latest worker run**: `46236350745` (push `68668b6`) — **success** (all steps green).
+- **Latest worker run**: `46236975573` (push `6bc871c`) — **success** (all steps green).
 
 ## Recent CI Runs
 | Run ID | Status | Notes |
 |--------|--------|-------|
+| 46236975573 | success | push `6bc871c` — docs(autonomy): sync ci_status and last_run to latest green run |
 | 46236350745 | success | push `68668b6` — docs(test): record Robolectric 4.18.1 ShadowAlertDialog.getLatestAlertDialog quirk |
 | 46229272166 | success | push `5ec49c6` — docs(autonomy): record cycle 33 pre-push style guard hook |
 | 46228659535 | success | push `a7791c2` — feat(ci): add pre-push Kotlin style guard hook (item 263) |
@@ -19,5 +20,5 @@
 - Gradle not run locally per project policy.
 
 ## Next Actions
-- Cycle closed; worker green at HEAD `68668b6`, working tree clean.
-- Open suggestions remaining: item 271 (re-entrant dialog guard), item 231 (immersive mode seam), item 90 (KMP port for DesktopModeHandler), item 55 (CI dependency caching/retry). Items 257 (Robolectric dialog-shadow doc), 261 (auto-record latest green run), 263 (pre-push hook) are complete and green.
+- Cycle 36 changes staged; commit and push to `main`, then verify `gh run list` for the `Build Android App` run at the new HEAD.
+- Open suggestions remaining: item 231 (immersive mode seam), item 90 (KMP port for DesktopModeHandler), item 55 (CI dependency caching/retry).
