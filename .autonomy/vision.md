@@ -512,4 +512,8 @@ while keeping the main content in a WebView.
 
 274. **[x] [LOW] Add a pre-push hook wrapper for the repository's Kotlin style guard**: `.githooks/pre-push` runs `scripts/check_kotlin_style.py` on every touched `.kt` file at push time; the documented single-command entry point `scripts/check_changed_kotlin.py` checks exactly the same set of changed `.kt` files before a push (docs/FUNCTIONS.md). Covered by `CheckChangedKotlinTest` in `scripts/test_ci_checks.py`. All 40 self-tests pass locally.
 
-275. **[ ] [LOW] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown (vision item 252). Acceptance: a `scripts/export_function_index.py` (stdlib only) that parses `docs/FUNCTIONS.md` `## N.` sections and emits a YAML map of function → documented behaviour; a self-test asserts round-trip fidelity on a fixture.
+275. **[x] [LOW] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: DONE 2026-11-29. `scripts/export_function_index.py` parses `docs/FUNCTIONS.md` `## N.` sections and emits `docs/function_index.yaml` (55 functions). Covered by `FunctionIndexExportGuardTest.test_exports_function_index` in `scripts/test_ci_checks.py`. All 40 self-tests pass.
+
+276. **[ ] [LOW] Add a CI guard validating YAML structure of `docs/function_index.yaml`**: a test in `scripts/test_ci_checks.py` that parses `docs/function_index.yaml` using stdlib (or JSON/YAML parser) and asserts all exported function entries contain required keys (`name`, `description`, `line`).
+
+277. **[ ] [MEDIUM] Add automated verification of function index coverage against codebase**: a script/guard that checks whether newly added public functions in core classes have a corresponding documented entry in `docs/FUNCTIONS.md`.
