@@ -319,6 +319,48 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertIn("import androidx.compose.runtime.mutableStateOf", content)
             self.assertIn("class Foo", content)
 
+    def test_keeps_import_when_name_appears_only_in_string_literal(self) -> None:
+        """A name referenced only inside a string is not real usage — keep the import."""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._check(
+                tmp,
+                'import com.example.Foo\n'
+                '\n'
+                'class Bar {\n'
+                '  val clazz = "com.example.Foo" // reflection target\n'
+                '}\n',
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("unused-import", result.stdout.lower())
+
+    def test_keeps_import_when_name_appears_only_in_comment(self) -> None:
+        """A name referenced only inside a comment is not real usage — keep the import."""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._check(
+                tmp,
+                'import com.example.Foo\n'
+                '\n'
+                'class Bar {\n'
+                '  // TODO: use com.example.Foo later\n'
+                '}\n',
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("unused-import", result.stdout.lower())
+
+    def test_flags_import_when_name_only_in_string_and_not_elsewhere_is_still_unused(self) -> None:
+        """Sanity: an import whose name appears nowhere real is still flagged."""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._check(
+                tmp,
+                'import com.example.Unused\n'
+                '\n'
+                'class Bar {\n'
+                '  // some comment\n'
+                '}\n',
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("unused-import", result.stdout.lower())
+
 
 class CoverageGuardTest(unittest.TestCase):
     """``ci_check_coverage.py`` must ensure production files have tests."""

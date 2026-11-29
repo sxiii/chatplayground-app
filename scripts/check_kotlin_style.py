@@ -167,6 +167,12 @@ def _unused_import_violations(text: str) -> list[str]:
     occur as a word-boundary match anywhere else in the file. Fast, no AST, no
     Java — catches the common unused-import case that breaks `lintKotlinTest`
     on GitHub workers without a Gradle round-trip.
+
+    Names referenced inside string literals or comments count as usage (the
+    haystack is not stripped), so an import whose name appears only in a
+    `"com.example.Foo"` reflection string or a `// Foo` comment is kept rather
+    than deleted — better to retain an unused import than remove one that is
+    referenced through a string or documented in a comment.
     """
     violations: list[str] = []
     lines = text.splitlines()
@@ -188,7 +194,9 @@ def _unused_import_violations(text: str) -> list[str]:
         return violations
 
     # Build a single search haystack from everything *except* import lines,
-    # so an import line itself never satisfies its own usage.
+    # so an import line itself never satisfies its own usage. String literals
+    # and comments are intentionally left in the haystack: a name referenced
+    # only there counts as usage, so we keep rather than delete the import.
     haystack_lines = [
         raw for lineno, raw in enumerate(lines, start=1)
         if not raw.strip().startswith("import ")
