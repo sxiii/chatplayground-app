@@ -4,8 +4,22 @@
 
 format: function_index_v1
 source: docs/FUNCTIONS.md
-count: 55
+count: 60
 functions:
+  - section: 1
+    section_title: "Build Functions (GitHub Actions CI/CD)"
+    name: scripts/check_kotlin_style.py
+    signature: scripts/check_kotlin_style.py
+    description: ""
+    source: heading
+    line: 34
+  - section: 1
+    section_title: "Build Functions (GitHub Actions CI/CD)"
+    name: scripts/check_changed_kotlin.py
+    signature: scripts/check_changed_kotlin.py
+    description: ""
+    source: heading
+    line: 39
   - section: 3
     section_title: "Application Runtime Functions"
     name: saveCachedResponse
@@ -391,3 +405,24 @@ functions:
     description: "`MainActivitySiteDataTest` (origin listing, delete-origin click, empty-state) already uses the `getLatestDialog()` cast pattern. Any future dialog test must follow it."
     source: list
     line: 167
+  - section: 11
+    section_title: "Function Index Export & Structure Guard"
+    name: scripts/export_function_index.py
+    signature: scripts/export_function_index.py
+    description: ""
+    source: heading
+    line: 171
+  - section: 11
+    section_title: "Function Index Export & Structure Guard"
+    name: ci_check_function_index.py
+    signature: ci_check_function_index.py
+    description: ""
+    source: heading
+    line: 177
+  - section: 11
+    section_title: "Function Index Export & Structure Guard"
+    name: ci_check_function_index_coverage.py
+    signature: ci_check_function_index_coverage.py
+    description: ""
+    source: heading
+    line: 184

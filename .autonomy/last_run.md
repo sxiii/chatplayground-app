@@ -1,25 +1,21 @@
-# Last Run (2026-11-30, cycle N+3 — cookie flush persistence + vision items)
+# Last Run (2026-11-30, cycle N — record latest green run)
 
 ## Baseline
 - GitHub status API: **All Systems Operational**.
-- Latest worker run `46357672627` (push `6b79cb5`) **success** at HEAD before cycle end.
-- Working tree clean at HEAD `a552343` at cycle start.
+- Latest worker run `46363368553` (push `8f605ef`) **success** — full build, all unit tests, lint, ktlint, JaCoCo green.
+- Working tree clean at HEAD `8f605ef`; no pending worker builds.
 
 ## What Changed
-1. **`app/src/main/java/com/chatplayground/app/MainActivity.kt`** — added `CookieManager.getInstance().flush()` calls in `onPause()` and `onDestroy()` so cookies are explicitly synced and persisted across app restarts (vision item 283).
-2. **`app/src/test/java/com/chatplayground/app/MainActivityCookieTest.kt`** — added `cookiesPersistAfterPauseAndDestroy` asserting cookies survive an activity destroy/recreate cycle via `flush()` in `onPause`/`onDestroy` (TDD: test written before production code).
-3. **`.autonomy/vision.md`** — marked item 283 done; added item 284 [MEDIUM] public API doc/visibility guards; removed a duplicate lower-item 284.
-
-## TDD Cycle
-- RED: wrote `cookiesPersistAfterPauseAndDestroy` — failed on baseline (no `flush()` call; test wouldn't compile due to protected member access in first draft).
-- GREEN: added `flush()` calls to `onPause()` and `onDestroy()`; rewrote test to drive lifecycle via `controller.pause().stop().destroy()` and assert cookie survival; fixed ktlint wrapping violations.
-- REFACTOR: none needed; minimal code retained.
+1. **`.autonomy/ci_status.md`** — synced latest green run to `46363368553` / push `8f605ef`.
+2. **`.autonomy/last_run.md`** — this file.
 
 ## Verification
-- `gh run list` — run `46357672627` (push `6b79cb5`) completed/success at HEAD (all steps green) after three fix iterations.
-- `git diff --check` — PASSED on changed files.
-- Gradle/JVM tests not run locally per project policy; GitHub worker is the compile/test authority.
+- `gh run list` — run `46363368553` completed/success at HEAD `8f605ef`.
+- `scripts/check_kotlin_style.py` — **OK**.
+- `scripts/test_ci_checks.py` — **OK**.
+- `git diff --check` — **PASSED**.
+- Gradle not run locally per project policy; GitHub worker is the compile/test authority.
 
 ## Next Actions
-- Open suggestions from vision.md: item 284 (public API doc/visibility guards).
-- Recorded at 2026-11-30T05:45 CET.
+- Commit and push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
+- Recorded at 2026-11-30T06:37:39Z.

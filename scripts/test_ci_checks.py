@@ -664,6 +664,24 @@ class FunctionIndexExportGuardTest(unittest.TestCase):
             self.assertIn("name: foo", content)
             self.assertIn("count: 1", content)
 
+    def test_captures_heading_with_trailing_text(self) -> None:
+        script = REPO_ROOT / "scripts" / "export_function_index.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            docs_dir = tmp_path / "docs"
+            docs_dir.mkdir()
+            (docs_dir / "FUNCTIONS.md").write_text(
+                "# Functions\n## 3. Application Runtime Functions\n### `foo.py` (coverage guard)\n",
+                encoding="utf-8",
+            )
+            result = run_guard(script, tmp_path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            yaml_out = docs_dir / "function_index.yaml"
+            self.assertTrue(yaml_out.exists())
+            content = yaml_out.read_text(encoding="utf-8")
+            self.assertIn("name: foo.py", content)
+            self.assertIn("count: 1", content)
+
 
 class FunctionIndexCoverageGuardTest(unittest.TestCase):
     """`ci_check_function_index_coverage.py` must fail when code has public

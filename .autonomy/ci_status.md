@@ -1,17 +1,12 @@
 # CI Status
 ## Current Run
 - **GitHub status API**: All Systems Operational.
-- **Latest worker run**: `46357672627` (push `6b79cb5`) — **success** (all steps green).
+- **Latest worker run**: `46363368553` (push `8f605ef`) — **success** (all steps green).
 
 ## Recent CI Runs
 | Run ID | Status | Notes |
 |--------|--------|-------|
-| 46357672627 | success | push `6b79cb5` — fixed ktlint wrapping violations in MainActivityCookieTest; cookie flush persistence green |
-| 46356918142 | failure | push `2c8683c` — ktlint wrapping violations in MainActivityCookieTest |
-| 46355906789 | failure | push `00132de` — initial cookie flush persistence commit (protected member access / unresolved ShadowCookieManager API in test) |
-| 46349201554 | success | push `a552343` — prior green baseline, record-keeping push |
-| 46348304287 | success | push `4b7c2a7` — reverted over-loose function-index heading regex that broke the coverage guard; full build green |
-| 46346472273 | failure | push `c8a54a9` — `Verify Function Index Structure & Freshness` failed; regenerated `docs/function_index.yaml` was stale vs `docs/FUNCTIONS.md` |
+| 46363368553 | success | push `8f605ef` — recorded by scripts/record_latest_green_run.py at 2026-11-30T06:37:39Z |
 
 ## CI Guard Status (local verification)
 - `scripts/check_kotlin_style.py`: PASSED on all Kotlin files.
@@ -20,4 +15,4 @@
 - Gradle not run locally per project policy.
 
 ## Next Actions
-- Commit and push this cycle to `main`; verify the worker `Build Android App` run at the new HEAD remains green.
+- Verify `gh run list` for the `Build Android App` run at the new HEAD remains green.
