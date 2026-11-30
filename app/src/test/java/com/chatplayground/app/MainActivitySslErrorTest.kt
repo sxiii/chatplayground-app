@@ -23,10 +23,11 @@ import org.robolectric.shadows.ShadowLog
  */
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySslErrorTest {
-    private fun sslError(url: String = "https://chatplayground.ai"): SslError =
-        mockk<SslError>(relaxed = true) {
-            every { it.url } returns url
-        }
+    private fun sslError(url: String = "https://chatplayground.ai"): SslError {
+        val error = mockk<SslError>(relaxed = true)
+        every { error.url } returns url
+        return error
+    }
 
     @Test
     fun sslErrorPolicyCancelsConnectionAndNeverProceeds() {
