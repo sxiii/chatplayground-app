@@ -77,10 +77,10 @@ This document describes the core build, CI/CD, and application runtime functions
 ### WebView Settings (`WebViewConfigurator`)
 - **`configure(webView: WebView)`**: Applies app-wide policy: JavaScript enabled, DOM storage enabled, Mixed Content `NEVER_ALLOW`, local file/content access disabled, and custom User-Agent (`ChatPlayground/1.0`).
 
-### Immersive Mode (`ImmersiveModeState`, `ImmersiveModeWindowAdapter`)
-- **`ImmersiveModeState.load/toggle`**: Loads and persists the user's immersive-mode choice in `immersive_mode_prefs`.
-- **`ImmersiveModeWindowAdapter.apply`**: Applies the persisted choice to the activity window by hiding or showing system bars through `WindowInsetsControllerCompat`; transient bars remain available with an edge swipe.
-- **Menu integration**: `action_toggle_immersive_mode` toggles the persisted state, applies it immediately, and updates the menu title. The adapter is injectable behind a small window-controller interface so state and menu behavior remain testable without a device.
+### Immersive Mode (`ImmersiveModeState`, `ImmersiveModeWindowAdapter`, `WindowApplier`)
+- **`ImmersiveModeState.load/toggle`**: Pure-JVM state manager loading and persisting the user's immersive-mode choice in `immersive_mode_prefs`.
+- **`ImmersiveModeWindowAdapter.apply`**: Thin Android window-insets adapter implementing `ImmersiveModeState.WindowApplier` using `WindowInsetsControllerCompat` to hide or show system bars; transient bars remain available with an edge swipe.
+- **Menu integration**: `action_toggle_immersive_mode` toggles the persisted state, applies it immediately via `ImmersiveModeState.applyTo`, and updates the menu title. The adapter seam allows full testability without a real window.
 
 ### Desktop Mode (`DesktopModeHandler`)
 - **`applyDesktopMode(enabled: Boolean)`**: DERIVES User-Agent and viewport settings (`useWideViewPort`, `loadWithOverviewMode`) for a desktop-like browsing experience.
@@ -104,11 +104,12 @@ This document describes the core build, CI/CD, and application runtime functions
 ### App Lock (`AppLock`)
 - **Startup Gate**: If `enabled`, gates the initial `webView.loadUrl` behind a successful biometric `unlock()`. Unlocked state persists for the process life.
 
-### Immersive Mode (`ImmersiveModeState`, `ImmersiveModeWindowAdapter`)
+### Immersive Mode (`ImmersiveModeState`, `ImmersiveModeWindowAdapter`, `WindowApplier`)
 - **`isImmersive`**: State indicating whether fullscreen immersive mode is enabled.
-- **`load(prefs)` / `toggle(prefs)`**: Reads and persists the `immersive_mode` preference so the choice survives activity recreation.
-- **`ImmersiveModeWindowAdapter.apply(window, immersive)`**: Uses `WindowInsetsControllerCompat` to hide/show system bars, with transient bars available through an edge swipe.
-- **Integration**: `MainActivity` restores the setting before the first page load; the menu toggles it immediately and updates between "Enter Immersive Mode" and "Exit Immersive Mode".
+- **`load(prefs)` / `toggle(prefs)`**: Pure-JVM decision layer reading and persisting the `immersive_mode` preference so the choice survives activity recreation.
+- **`WindowApplier`**: Nested functional interface inside `ImmersiveModeState` (`fun apply(immersive: Boolean)`). It is the seam that decouples the pure state/persistence layer from the Android window API, so the state and its application rules are unit-testable without a device or shadow plumbing.
+- **`ImmersiveModeWindowAdapter.apply(window, immersive)`**: The production implementation of `WindowApplier`; uses `WindowInsetsControllerCompat` to hide/show system bars, with transient bars available through an edge swipe.
+- **Integration**: `MainActivity` restores the persisted setting in `onCreate` before the first page load and applies it through the seam; the menu toggles it and updates between "Enter Immersive Mode" and "Exit Immersive Mode".
 - **Instrumentation coverage**: `ImmersiveModeWindowAdapterInstrumentedTest` applies both states to a real activity window and verifies the insets controller uses transient-by-swipe behavior while hiding and restoring system bars.
 
 ### Deep Links (`DeepLinkResolver`)

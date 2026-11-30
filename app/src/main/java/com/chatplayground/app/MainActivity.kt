@@ -134,7 +134,9 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
         // Restore immersive mode before the first page load so system bars match
         // the persisted user preference after activity recreation.
         ImmersiveModeState.load(getSharedPreferences(PreferenceKeys.Files.IMMERSIVE_MODE, Context.MODE_PRIVATE))
-        ImmersiveModeWindowAdapter.apply(window, ImmersiveModeState.isImmersive)
+        ImmersiveModeState.applyTo { immersive ->
+            ImmersiveModeWindowAdapter.apply(window, immersive)
+        }
 
         // Expose chrome://inspect to debug builds only; a release build never
         // exposes its renderer or page state to an attached debugger.
@@ -483,7 +485,9 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
             R.id.action_toggle_immersive_mode -> {
                 val preferences = getSharedPreferences(PreferenceKeys.Files.IMMERSIVE_MODE, Context.MODE_PRIVATE)
                 ImmersiveModeState.toggle(preferences)
-                ImmersiveModeWindowAdapter.apply(window, ImmersiveModeState.isImmersive)
+                ImmersiveModeState.applyTo { immersive ->
+                    ImmersiveModeWindowAdapter.apply(window, immersive)
+                }
                 item.title = immersiveModeMenuTitle()
                 true
             }

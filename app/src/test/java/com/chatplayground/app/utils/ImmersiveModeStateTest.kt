@@ -3,6 +3,7 @@ package com.chatplayground.app.utils
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,5 +56,33 @@ class ImmersiveModeStateTest {
         ImmersiveModeState.applyTo { appliedStates += it }
 
         assertTrue(appliedStates.single())
+    }
+
+    @Test
+    fun applyToInvokesWindowApplierSeamWithCurrentImmersiveState() {
+        val captured = mutableListOf<Boolean>()
+        val applier = ImmersiveModeState.WindowApplier { captured += it }
+
+        ImmersiveModeState.isImmersive = true
+        ImmersiveModeState.applyTo(applier)
+        assertTrue(captured.single())
+
+        ImmersiveModeState.isImmersive = false
+        captured.clear()
+        ImmersiveModeState.applyTo(applier)
+        assertFalse(captured.single())
+    }
+
+    @Test
+    fun applyToIsTheOnlyWindowApplicationSeam() {
+        val captured = mutableListOf<Boolean>()
+        val applier = ImmersiveModeState.WindowApplier { captured += it }
+
+        ImmersiveModeState.applyTo(applier)
+        assertEquals(listOf(false), captured)
+
+        ImmersiveModeState.isImmersive = true
+        ImmersiveModeState.applyTo(applier)
+        assertEquals(listOf(false, true), captured)
     }
 }

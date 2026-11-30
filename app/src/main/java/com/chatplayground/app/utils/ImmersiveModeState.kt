@@ -9,6 +9,11 @@ object ImmersiveModeState {
     var isImmersive: Boolean = false
         private set
 
+    /** Seam decoupling state application from the Android window API. */
+    fun interface WindowApplier {
+        fun apply(immersive: Boolean)
+    }
+
     fun load(preferences: SharedPreferences) {
         isImmersive = preferences.getBoolean(KEY_IMMERSIVE_MODE, false)
     }
@@ -19,8 +24,8 @@ object ImmersiveModeState {
         return isImmersive
     }
 
-    fun applyTo(applier: (Boolean) -> Unit) {
-        applier(isImmersive)
+    fun applyTo(applier: WindowApplier) {
+        applier.apply(isImmersive)
     }
 
     fun resetForTesting() {
