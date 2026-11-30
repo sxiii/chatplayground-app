@@ -173,7 +173,7 @@ jobs:
         if: failure()
         run: |
           echo "## Lint Errors" >> "$GITHUB_STEP_SUMMARY"
-          ./gradlew lint --stacktrace --console=plain 2>&1 | grep -iE 'error:|warning:' >> "$GITHUB_STEP_SUMMARY" || true
+          ./gradlew lint --stacktrace --console=plain 2>&1 | grep -iE 'error:|warning:|Lint error|Lint warning' | head -n 10 >> "$GITHUB_STEP_SUMMARY" || true
           echo "(see job console for full lint output)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run lintKotlin
@@ -185,7 +185,7 @@ jobs:
         if: failure()
         run: |
           echo "## Kotlin Lint Errors" >> "$GITHUB_STEP_SUMMARY"
-          ./gradlew :app:lintKotlin --stacktrace --console=plain 2>&1 | grep -iE 'error:|warning:' >> "$GITHUB_STEP_SUMMARY" || true
+          ./gradlew :app:lintKotlin --stacktrace --console=plain 2>&1 | grep -iE 'Lint error|Lint warning|error:|warning:' | head -n 10 >> "$GITHUB_STEP_SUMMARY" || true
           echo "(see job console for full lint output)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Unit Test Diagnostics

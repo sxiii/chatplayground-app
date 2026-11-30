@@ -284,7 +284,7 @@ while keeping the main content in a WebView.
 ## Next Improvement Suggestions (2026-11-28, after the CI lint repair)
 
 249. **[ ] [LOW] Add a pre-push hook wrapper for the repository's Kotlin style guard**: provide one documented command that checks only changed Kotlin files and fails before a worker round-trip.
-250. **[ ] [MEDIUM] Add a CI diagnostic assertion for lint output**: ensure the workflow's lint diagnostics step preserves the first actionable file/line marker when a Kotlin lint task fails.
+250. **[x] [MEDIUM] Add a CI diagnostic assertion for lint output**: the `Lint Diagnostics`/`Lint Kotlin Diagnostics` steps grep `error:|warning:`, but Kotlin lint emits `...kt:N:M: Lint error > [...]`, so nothing was ever captured. Both steps now match `Lint error|Lint warning` (plus legacy forms) and capture the first 10 actionable file:line markers into `$GITHUB_STEP_SUMMARY`. Acceptance met: a captured Kotlin lint failure now shows `.../GestureNavigationHandler.kt:17:79: Lint error > [...]` instead of an empty summary.
 251. **[ ] [MEDIUM] WebView certificate-pinning diagnostics**: expose `onReceivedSslError` handling that records whether SSL errors were cancelled or proceeded, with a unit test asserting the default fail-closed behaviour.
 252. **[ ] [LOW] Export `docs/FUNCTIONS.md` function index as machine-readable YAML**: so agents can verify implemented functions against documented ones without parsing Markdown.
 253. **[ ] [LOW] Add automated integration test for `WebViewConfigurator` headers and settings on real WebView instances** — `WebViewConfiguratorInstrumentedTest.kt` asserts settings on a real widget; follow-up to item 211 which covered unit-level verification only.
