@@ -23,7 +23,7 @@ DEFAULT_SRC = Path("docs/FUNCTIONS.md")
 DEFAULT_OUT = Path("docs/function_index.yaml")
 
 # Matches ### `funcname(args)` or ### Function Name headings.
-HEADING_RE = re.compile(r"^###\s*(?:`(?P<sig>[^`]+)`|(?P<name>[^`]+?))(?:\s+.*)?$")
+HEADING_RE = re.compile(r"^###\s*(?:`(?P<sig>[^`]+)`|(?P<name>[^`]+))\s*$")
 # Matches `- **`funcname(args)`**: description` list items.
 LIST_RE = re.compile(
     r"^\s*-\s*\*\*(?:`(?P<sig>[^`]+)`|(?P<name>[^*]+?))\*\*:\s*(?P<desc>.+)$"
