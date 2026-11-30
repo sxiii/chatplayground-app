@@ -327,9 +327,10 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
                     // The URL is sanitized (query parameters stripped) before
                     // logging so sensitive parameters (e.g. tokens) are never
                     // written to Logcat.
-                    val sanitizedUrl = error?.url?.let { url ->
-                        url.substringBefore("?")
-                    } ?: "unknown"
+                    val sanitizedUrl =
+                        error?.url?.let { url ->
+                            url.substringBefore("?")
+                        } ?: "unknown"
                     Log.e(
                         "SSL_ERROR",
                         "SSL error (${error?.primaryError ?: -1}) for $sanitizedUrl — cancelling connection",
