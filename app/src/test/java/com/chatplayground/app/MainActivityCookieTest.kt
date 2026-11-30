@@ -65,8 +65,10 @@ class MainActivityCookieTest {
         // Recreate a new activity instance - cookies should survive if flush() worked
         val newActivity = Robolectric.buildActivity(MainActivity::class.java).create().get()
 
-        assertTrue("Cookie should survive activity destroy/recreate cycle (flush in onPause/onDestroy)",
-            cookieManager.hasCookies())
+        assertTrue(
+            "Cookie should survive activity destroy/recreate cycle (flush in onPause/onDestroy)",
+            cookieManager.hasCookies(),
+        )
         assertEquals(
             "session=persist-test",
             cookieManager.getCookie("https://chatplayground.ai"),
