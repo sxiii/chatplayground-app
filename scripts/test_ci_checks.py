@@ -45,6 +45,33 @@ CI_CHECK_FUNCTION_INDEX_COVERAGE = REPO_ROOT / "ci_check_function_index_coverage
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
+CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
+
+
+
+class PublicApiDocsGuardTest(unittest.TestCase):
+    def test_fails_when_public_function_lacks_kdoc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/Foo.kt", "class Foo { fun bar() {} }")
+            result = run_guard(CI_CHECK_PUBLIC_API_DOCS, tmp_path)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("bar", result.stdout)
+
+    def test_passes_when_public_function_has_kdoc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/Foo.kt", "class Foo { /** KDoc */ fun bar() {} }")
+            result = run_guard(CI_CHECK_PUBLIC_API_DOCS, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_function_is_internal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/Foo.kt", "class Foo { internal fun bar() {} }")
+            result = run_guard(CI_CHECK_PUBLIC_API_DOCS, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
 
 
 def run_guard(script: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess:
