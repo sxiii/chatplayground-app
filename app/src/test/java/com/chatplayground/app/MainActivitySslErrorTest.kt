@@ -24,7 +24,7 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySslErrorTest {
     private fun sslError(url: String = "https://chatplayground.ai"): SslError =
-        SslError(-1, url, arrayOfNulls<X509Certificate>(0))
+        SslError(-1, mockk<X509Certificate>(relaxed = true)!!, url)
 
     @Test
     fun sslErrorPolicyCancelsConnectionAndNeverProceeds() {
