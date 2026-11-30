@@ -65,6 +65,12 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # Pre-Gradle Kotlin style gate: catches formatting violations in ~1s
+      # instead of after a multi-minute Gradle round-trip.
+      - name: Check Changed Kotlin Style
+        run: python3 scripts/check_changed_kotlin.py origin/main
+        continue-on-error: false
+
       # NOTE: keep the Gradle log at its default (lifecycle) verbosity.
       # --debug produced ~17k-line logs that were unreadable without admin
       # log access. --stacktrace still surfaces task-level causes.

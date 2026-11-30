@@ -292,6 +292,20 @@ class KotlinStyleGuardTest(unittest.TestCase):
             self.assertIn("1 file(s) rewritten", result.stdout)
             self.assertNotIn("2 file(s) rewritten", result.stdout)
 
+    def test_fix_removes_trailing_whitespace(self) -> None:
+        """--fix must remove trailing whitespace on lines."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = write_file(
+                Path(tmp),
+                "Bad.kt",
+                "class Foo {   \n    val x = 1 \n}\n",
+            )
+            result = run_guard(CHECK_KOTLIN_STYLE, Path(tmp), "--fix", str(bad))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            content = bad.read_text(encoding="utf-8")
+            for line in content.splitlines():
+                self.assertEqual(line, line.rstrip(), f"Line has trailing whitespace: {repr(line)}")
+
     def test_passes_when_delegate_getvalue_import_is_present(self) -> None:
         """`by` delegates use getValue without naming it; retain the import."""
         with tempfile.TemporaryDirectory() as tmp:
