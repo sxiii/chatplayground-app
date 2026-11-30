@@ -1,12 +1,12 @@
 # CI Status
 ## Current Run
 - **GitHub status API**: All Systems Operational.
-- **Latest worker run**: `46449665649` (push `002f731`) — **success** (all steps green).
+- **Latest worker run**: `46460251602` (push `95289e7`) — **success** (all steps green).
 
 ## Recent CI Runs
 | Run ID | Status | Notes |
 |--------|--------|-------|
-| 46449665649 | success | push `002f731` — recorded at 2026-11-30T15:23 CET |
+| 46460251602 | success | push `95289e7` — recorded by scripts/record_latest_green_run.py at 2026-11-30T16:25:06Z |
 
 ## CI Guard Status (local verification)
 - `scripts/check_kotlin_style.py`: PASSED on all Kotlin files.
