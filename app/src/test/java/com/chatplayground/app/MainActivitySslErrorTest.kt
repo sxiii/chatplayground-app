@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowLog
 class MainActivitySslErrorTest {
     private fun sslError(url: String = "https://chatplayground.ai"): SslError =
         mockk<SslError>(relaxed = true) {
-            every { this.url } returns url
+            every { it.url } returns url
         }
 
     @Test
