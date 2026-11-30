@@ -99,9 +99,37 @@ def index_names(path: Path) -> list[str]:
 
 
 def documented_tokens(index_path: Path) -> set[str]:
+    """Return the set of documented function names from the index.
+
+    Rule per item 282: match against entry names in the structured
+    `functions:` list instead of treating free-text as a token soup.
+
+    - Backtick-enclosed code spans are documented function identifiers
+      (e.g. `` `putString` / `getString` `` → `putString`, `getString`).
+    - Structured references containing `.` or `/`
+      (e.g. `ImmersiveModeState.load/toggle`) contribute every identifier
+      token — `load` and `toggle` are real documented functions.
+    - A plain single-word name (e.g. `configure`) is treated as a documented
+      function name.
+    - Plain multi-word titles without backticks or structure
+      (e.g. `Loading Indicator`) are human-readable labels and contribute
+      nothing — their words never retire a function's documentation
+      obligation.
+    """
     tokens: set[str] = set()
     for name in index_names(index_path):
-        tokens.update(IDENTIFIER_RE.findall(name))
+        # Backtick-enclosed code spans are documented function identifiers.
+        if "`" in name:
+            tokens.update(re.findall(r"`([^`]+)`", name))
+        # Structured references like "ImmersiveModeState.load/toggle" name
+        # real Kotlin functions after a class/object qualifier.
+        elif "." in name or "/" in name:
+            tokens.update(IDENTIFIER_RE.findall(name))
+        # Plain single-word name — treat the whole name as documented.
+        elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            tokens.add(name)
+        # Multi-word titles ("Loading Indicator", "Offline Fallback", ...)
+        # contribute no covered functions.
     return tokens
 
 
@@ -159,6 +187,16 @@ def main() -> int:
 
     tokens = documented_tokens(index_path)
     allowlist = load_allowlist(allowlist_path)
+
+    # Check for stale allowlist entries (entries that are now covered)
+    indexed_names = index_names(index_path)
+    stale_allowlist = sorted(entry for entry in allowlist if entry in indexed_names or entry in tokens)
+    if stale_allowlist:
+        print("Stale allowlist entries in ci_function_index_coverage_allowlist.txt:")
+        for entry in stale_allowlist:
+            print(f"  - {entry}")
+        print("Fix: remove stale entries from ci_function_index_coverage_allowlist.txt as they are now covered by the function index.")
+        return 1
 
     undocumented = [
         (rel, name, line)

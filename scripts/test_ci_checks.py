@@ -755,6 +755,115 @@ class FunctionIndexCoverageGuardTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
 
+    def test_fails_when_allowlist_entry_no_longer_needed(self) -> None:
+        """Allowlist entries that document an already-covered function must fail CI.
+
+        If a name appears in the allowlist but its function IS present in the
+        index (so it's no longer an uncovered gap), the allowlist entry is
+        stale and must be removed — the ratchet must shrink, never rot.
+        """
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 2\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: undocumented\n"
+            "    signature: \"undocumented()\"\n"
+            "    description: \"u\"\n"
+            "    source: list\n"
+            "    line: 2\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun documented() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            self._write_allowlist(tmp, "undocumented\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("stale", result.stdout.lower())
+
+    def test_does_not_cover_function_from_plain_english_words_in_entry_name(self) -> None:
+        """Plain-English words in an index entry `name` must not cover a function.
+
+        An entry named \"Loading Indicator\" is a human-readable label, not a
+        function reference, so a function `Loading()` must still be reported as
+        undocumented. Only exact simple-identifier names and backticked code
+        spans (`putString`) within entry names count as coverage.
+        """
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: \"Loading Indicator\"\n"
+            "    signature: \"\"\n"
+            "    description: \"A progress bar overlay.\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun Loading() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Loading", result.stdout)
+
+    def test_covers_function_by_backticked_name_in_entry(self) -> None:
+        """Backticked code spans in an index entry `name` count as coverage.
+
+        An entry named \"`putString` / `getString`\" documents the `putString`
+        and `getString` functions, so a `fun putString()` is covered.
+        """
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: \"`putString` / `getString`\"\n"
+            "    signature: \"\"\n"
+            "    description: \"Encrypted persistence.\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun putString() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_fails_when_open_and_abstract_functions_are_undocumented(self) -> None:
         index = (
             "format: function_index_v1\n"
