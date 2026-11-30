@@ -24,3 +24,32 @@ DELIVERED — vision item 285 implemented: added `continue-on-error: true` and b
 ## Next Actions
 - Push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`. CI will auto-record the new green run into `.autonomy/ci_status.md` and `.autonomy/last_run.md`.
 - Open: item 286 (immersive mode toggle seam-first).
+
+# Cycle Summary (2026-12-01 — exporter heading-link compatibility, item 295)
+
+## Status
+IMPLEMENTED — Markdown-linked `## [Title](#anchor)` headings are now parsed by `scripts/export_function_index.py`; the generated YAML stores the visible title without the anchor markup.
+
+## Baseline
+- GitHub status API: All Systems Operational.
+- Latest worker run before this cycle: `46481692876` at `de44b48` — success.
+- Working tree was clean before implementation; Gradle remains GitHub-worker-only.
+
+## Changes
+1. Documented the heading-link contract in `docs/FUNCTIONS.md` before implementation.
+2. Added a failing regression test for linked section headings, then updated the exporter to accept optional section numbers and strip Markdown link destinations.
+3. Regenerated `docs/function_index.yaml` (68 functions).
+4. Added vision items 295 (current task) and 296 (CI status freshness guard).
+
+## Verification
+- RED: `test_captures_markdown_linked_section_heading` failed because linked headings were not recognized.
+- GREEN: `python3 -m unittest scripts.test_ci_checks.FunctionIndexExportGuardTest -v` — 3 tests passed.
+- Full `python3 scripts/test_ci_checks.py` — 69 tests passed.
+- `python3 scripts/export_function_index.py` — exported 68 functions.
+- `python3 scripts/check_kotlin_style.py` — passed on 83 files.
+- `git diff --check` — passed.
+
+## Next Actions
+- Commit and push directly to `main`.
+- Verify the new GitHub worker `Build Android App` run; if red, inspect diagnostics before unrelated work.
+- Consider item 296 only after the worker is green.

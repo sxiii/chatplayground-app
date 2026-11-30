@@ -364,6 +364,8 @@ while keeping the main content in a WebView.
 293. **[LOW] Add `git diff --check` to `.githooks/pre-push`**: Alongside `check_kotlin_style.py`, block pushes that introduce trailing whitespace or tab indentation so these surface locally before the worker round-trip.
 
 294. **[LOW] Wire `scripts/check_changed_kotlin.py` into CI before Gradle**: Run the style guard only on touched Kotlin files as a pre-Gradle step so violations fail in seconds rather than after a multi-minute worker build.
+295. **[LOW] Exporter heading-link compatibility**: Add a regression test and parser support for Markdown-linked `## [Title](#anchor)` headings so the function index remains complete when docs use navigable headings.
+296. **[LOW] CI status freshness guard**: Add a lightweight check that `.autonomy/ci_status.md` records the current latest successful `Build Android App` run after each worker build, preventing stale operational evidence.
 
 ## Last Run (2026-11-28, run 23 — Site Data dialog Robolectric shadow fix)
 

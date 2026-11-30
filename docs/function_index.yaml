@@ -425,60 +425,60 @@ functions:
     signature: ci_check_function_index.py
     description: ""
     source: heading
-    line: 178
+    line: 179
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: ci_check_function_index_coverage.py
     signature: ci_check_function_index_coverage.py
     description: ""
     source: heading
-    line: 185
+    line: 186
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Purpose
     signature: ""
     description: ""
     source: heading
-    line: 195
+    line: 196
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Scope
     signature: ""
     description: ""
     source: heading
-    line: 202
+    line: 203
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Behavior
     signature: ""
     description: ""
     source: heading
-    line: 213
+    line: 214
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Usage
     signature: ""
     description: ""
     source: heading
-    line: 217
+    line: 218
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Ratchet
     signature: ""
     description: ""
     source: heading
-    line: 222
+    line: 223
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "Self-test"
     signature: ""
     description: ""
     source: heading
-    line: 226
+    line: 227
   - section: 12
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "CI position"
     signature: ""
     description: ""
     source: heading
-    line: 231
+    line: 232

@@ -29,7 +29,8 @@ HEADING_RE = re.compile(r"^###\s*(?:`(?P<sig>[^`]+)`[^`]*$|(?P<name>[^`]+))\s*$"
 LIST_RE = re.compile(
     r"^\s*-\s*\*\*(?:`(?P<sig>[^`]+)`|(?P<name>[^*]+?))\*\*:\s*(?P<desc>.+)$"
 )
-SECTION_RE = re.compile(r"^##\s+(?P<num>\d+)\.\s+(?P<title>.+)$")
+SECTION_RE = re.compile(r"^##\s+(?:(?P<num>\d+)\.\s+)?(?P<title>.+?)\s*$")
+MARKDOWN_LINK_RE = re.compile(r"^\[(?P<label>[^]]+)\]\([^)]*\)$")
 
 
 def clean_text(text: str) -> str:
@@ -46,8 +47,10 @@ def parse_function_index(src: Path) -> list[dict]:
 
         m = SECTION_RE.match(line)
         if m:
-            current_section = clean_text(m.group("num"))
-            current_section_title = clean_text(m.group("title"))
+            current_section = clean_text(m.group("num") or "")
+            title = clean_text(m.group("title"))
+            link = MARKDOWN_LINK_RE.match(title)
+            current_section_title = clean_text(link.group("label") if link else title)
             continue
 
         hm = HEADING_RE.match(line)

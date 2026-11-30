@@ -171,6 +171,7 @@ cleared. This is a constants-only utility and has no runtime side effects.
 
 ### `scripts/export_function_index.py` (documentation → YAML exporter)
 - **Purpose:** Parses the `##`/`###`/list-item structure of this document and emits the machine-readable index `docs/function_index.yaml` so agents can verify documented functions without parsing Markdown.
+- **Heading links:** Section headings in the form `## [Title](#anchor)` are accepted; the exported `section_title` retains the visible title (`Title`) without the anchor markup.
 - **Entry schema:** every entry carries `section`, `section_title`, `name`, `signature`, `description`, `source` (`heading`, `list` or `heading+list`) and `line` (the 1-based line in this document where the entry was declared).
 - **Quoting:** scalar values are emitted as JSON-compatible double-quoted strings (`json.dumps`), so descriptions containing `"` or `\` remain valid YAML. A bare scalar is used only when the value contains no YAML-special characters.
 - **Usage:** `python3 scripts/export_function_index.py [docs/FUNCTIONS.md] [docs/function_index.yaml]` — defaults read/write the two repository paths above.
