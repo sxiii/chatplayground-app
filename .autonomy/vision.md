@@ -529,6 +529,6 @@ while keeping the main content in a WebView.
 
 ## Next Improvement Suggestions (open)
 
-285. **[MEDIUM] CI dependency caching/retry**: `.github/workflows/build.yml` caches the Android SDK and Robolectric/Maven repo but has no retry on cache restore failure and no fallback, so a transient cache miss can fail an otherwise-green build. Acceptance: add `restore-keys` with partial-match fallbacks and a guarded retry so cache misses degrade gracefully instead of hard-failing.
+285. **[x] [MEDIUM] CI dependency caching/retry**: `.github/workflows/build.yml` caches the Android SDK and Robolectric/Maven repo but has no retry on cache restore failure and no fallback, so a transient cache miss can fail an otherwise-green build. Acceptance: add `restore-keys` with partial-match fallbacks and a guarded retry so cache misses degrade gracefully instead of hard-failing. — DONE 2026-11-30. Added `continue-on-error: true` and broader fallback `restore-keys` (`${{ runner.os }}-`) to the Android SDK and Robolectric/Maven cache steps in `.github/workflows/build.yml`.
 
 286. **[MEDIUM] Immersive mode toggle seam-first**: item 231/233 (immersive mode seam-first implementation) remains open — add a pure-JVM state/persistence decision layer plus a thin `WindowInsetsControllerCompat` adapter, with a failing-then-green test before adapter wiring. Acceptance: a test-driven seam exists and the adapter is wired behind it.
