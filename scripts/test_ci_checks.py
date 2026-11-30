@@ -1196,5 +1196,32 @@ class Bar {
         self.assertEqual(returncode, 0, stdout)
 
 
+class AllowlistNoDuplicatesTest(unittest.TestCase):
+    """Shrink-only allowlists must not carry duplicate entries."""
+
+    ALLOWLISTS = [
+        REPO_ROOT / "ci_public_api_docs_allowlist.txt",
+        REPO_ROOT / "ci_function_index_coverage_allowlist.txt",
+        REPO_ROOT / "ci_coverage_allowlist.txt",
+    ]
+
+    def _entries(self, path: Path) -> list[str]:
+        return [
+            line.strip()
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+
+    def test_allowlists_have_no_duplicate_entries(self) -> None:
+        for path in self.ALLOWLISTS:
+            entries = self._entries(path)
+            with self.subTest(path=path.name):
+                self.assertEqual(
+                    len(entries),
+                    len(set(entries)),
+                    f"duplicate entries in {path.name}",
+                )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

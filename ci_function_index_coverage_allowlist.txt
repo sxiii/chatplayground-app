@@ -27,9 +27,6 @@ clear
 
 # security/SecureStorage.kt
 authenticate
-remove
-contains
-clear
 
 # utils/DataClearer.kt
 clearAllData
@@ -53,7 +50,6 @@ canGoForward
 canContentScrollHorizontally
 
 # utils/ImmersiveModeState.kt
-applyTo
 
 # utils/LinkRouter.kt
 isExternalScheme
