@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """Guard: public Kotlin functions must be documented (KDoc) or marked non-public.
 
 Scans public functions in app/src/main/java/**/*.kt and fails when any public
@@ -10,7 +11,7 @@ Scope:
 - test-only seams (*ForTesting) are exempt
 
 Usage:
-    python3 ci_check_public_api_docs.py [--main app/src/main/java]
+    python3 ci_check_public_api_docs.py [--main app/src/main/java] [--allowlist path]
 
 Exit codes: 0 = canonical, 1 = violation, 2 = usage error.
 """
@@ -22,6 +23,7 @@ import sys
 from pathlib import Path
 
 DEFAULT_MAIN = Path("app/src/main/java")
+DEFAULT_ALLOWLIST = Path("ci_public_api_docs_allowlist.txt")
 EXEMPT_SUFFIXES = ("ForTesting",)
 NON_PUBLIC_MODIFIERS = {"private", "internal", "protected", "override"}
 
@@ -47,7 +49,19 @@ FUN_RE = re.compile(
 )
 
 
-def scan_file(path: Path, main_dir: Path) -> list[tuple[str, int, str]]:
+def load_allowlist(path: Path) -> set[str]:
+    if not path.is_file():
+        return set()
+    return {
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+
+
+def scan_file(
+    path: Path, main_dir: Path, allowlist: set[str]
+) -> list[tuple[str, int, str]]:
     """Return [(relative_path, line_no)] for public functions lacking KDoc."""
     findings: list[tuple[str, int, str]] = []
     kdoc_open = False  # True when a multi-line KDoc block started and hasn't closed
@@ -66,8 +80,14 @@ def scan_file(path: Path, main_dir: Path) -> list[tuple[str, int, str]]:
             if not (mods & NON_PUBLIC_MODIFIERS) and not name.endswith(EXEMPT_SUFFIXES):
                 # A KDoc on the same line (before the fun keyword) counts.
                 has_same_line_kdoc = KDOC_OPEN_RE.search(line[: match.start()]) is not None
-                if not kdoc_open and not has_same_line_kdoc:
-                    findings.append((path.relative_to(main_dir).as_posix(), line_no, name))
+                if (
+                    not kdoc_open
+                    and not has_same_line_kdoc
+                    and name not in allowlist
+                ):
+                    findings.append(
+                        (path.relative_to(main_dir).as_posix(), line_no, name)
+                    )
 
             # Update kdoc state: does this line start or end a KDoc block?
             if KDOC_OPEN_RE.search(line):
@@ -90,22 +110,31 @@ def scan_file(path: Path, main_dir: Path) -> list[tuple[str, int, str]]:
 def main() -> int:
     args = sys.argv[1:]
     main_dir = DEFAULT_MAIN
+    allowlist_path = DEFAULT_ALLOWLIST
     i = 0
     while i < len(args):
         if args[i] == "--main" and i + 1 < len(args):
             main_dir = Path(args[i + 1])
             i += 2
+        elif args[i] == "--allowlist" and i + 1 < len(args):
+            allowlist_path = Path(args[i + 1])
+            i += 2
         else:
-            print("Usage: python3 ci_check_public_api_docs.py [--main app/src/main/java]")
+            print(
+                "Usage: python3 ci_check_public_api_docs.py "
+                "[--main app/src/main/java] [--allowlist path]"
+            )
             return 2
 
     if not main_dir.is_dir():
         print(f"Error: Main source directory missing: {main_dir}")
         return 1
 
-    undocumented: list[tuple[str, int]] = []
+    allowlist = load_allowlist(allowlist_path)
+
+    undocumented: list[tuple[str, int, str]] = []
     for path in sorted(main_dir.rglob("*.kt")):
-        undocumented.extend(scan_file(path, main_dir))
+        undocumented.extend(scan_file(path, main_dir, allowlist))
 
     if undocumented:
         print("Public Kotlin functions found without KDoc or non-public modifiers:")
@@ -113,7 +142,9 @@ def main() -> int:
             print(f"  - {rel}:{line} — function `{name}`")
         print(
             "\nFix: Add a KDoc comment (/** ... */) before the function declaration, "
-            "or make the function `internal` / `private`."
+            "or make the function `internal` / `private`.\n"
+            "Pre-existing gaps only: add the name to `ci_public_api_docs_allowlist.txt` "
+            "and the allowlist must shrink over time (no new entries)."
         )
         return 1
 

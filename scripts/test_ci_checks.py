@@ -72,6 +72,14 @@ class PublicApiDocsGuardTest(unittest.TestCase):
             result = run_guard(CI_CHECK_PUBLIC_API_DOCS, tmp_path)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_passes_when_public_function_is_allowlisted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "app/src/main/java/Foo.kt", "class Foo { fun bar() {} }")
+            write_file(tmp_path, "ci_public_api_docs_allowlist.txt", "bar\n")
+            result = run_guard(CI_CHECK_PUBLIC_API_DOCS, tmp_path, "--allowlist", "ci_public_api_docs_allowlist.txt")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
 
 
 def run_guard(script: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess:
