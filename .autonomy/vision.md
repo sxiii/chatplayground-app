@@ -335,6 +335,12 @@ while keeping the main content in a WebView.
 290. **[LOW] Add `skipLandscapeOrientation` handling for WebView content**: When device rotates, the WebView reloads and may lose form state or scroll position. Investigate adding `android:configChanges="orientation|screenSize"` handling or `WebView.saveState`/`restoreState` to preserve user input across rotation.
 291. **[MEDIUM] Add `onReceivedClientCertRequest` handler for mutual TLS**: Some ChatPlayground endpoints may require client certificates. Add a handler that logs the request and cancels unless a client-cert seam is configured, with a unit test asserting fail-closed default behavior.
 
+292. **[MEDIUM] Confirm pushed SSL-test fix `13b4c26` turns green on GitHub worker**: The worker has not yet re-verified run `46415482269`'s successor. On green, update `.autonomy/ci_status.md`/`last_run.md` via `record_latest_green_run.py` and mark item 288 fully verified.
+
+293. **[LOW] Add `git diff --check` to `.githooks/pre-push`**: Alongside `check_kotlin_style.py`, block pushes that introduce trailing whitespace or tab indentation so these surface locally before the worker round-trip.
+
+294. **[LOW] Wire `scripts/check_changed_kotlin.py` into CI before Gradle**: Run the style guard only on touched Kotlin files as a pre-Gradle step so violations fail in seconds rather than after a multi-minute worker build.
+
 ## Last Run (2026-11-28, run 23 — Site Data dialog Robolectric shadow fix)
 
 ### Baseline
