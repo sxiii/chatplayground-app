@@ -324,9 +324,15 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
                     // implementation proceeds (insecure), so super() is
                     // deliberately NOT called. Log the error so failures are
                     // diagnosable without weakening the security boundary.
-                    Log.w(
-                        "MainActivity",
-                        "SSL error (${error?.primaryError}) for ${error?.url} — cancelling connection",
+                    // The URL is sanitized (query parameters stripped) before
+                    // logging so sensitive parameters (e.g. tokens) are never
+                    // written to Logcat.
+                    val sanitizedUrl = error?.url?.let { url ->
+                        url.substringBefore("?")
+                    } ?: "unknown"
+                    Log.e(
+                        "SSL_ERROR",
+                        "SSL error (${error?.primaryError ?: -1}) for $sanitizedUrl — cancelling connection",
                     )
                     sslErrorDecisions.add(
                         SslErrorDecision(

@@ -6,11 +6,13 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
 /**
  * Asserts that the SSL error handling policy is secure: it must cancel the
@@ -21,10 +23,10 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySslErrorTest {
-    private fun sslError(): SslError {
+    private fun sslError(url: String = "https://chatplayground.ai"): SslError {
         return mockk {
             every { primaryError } returns -1
-            every { url } returns "https://chatplayground.ai"
+            every { this.url } returns url
         }
     }
 
@@ -55,5 +57,42 @@ class MainActivitySslErrorTest {
         assertTrue(decision.cancelled)
         assertEquals(-1, decision.primaryError)
         assertEquals("https://chatplayground.ai", decision.url)
+    }
+
+    @Test
+    fun sslErrorLogsErrorLevelWithSanitizedUrl() {
+        ShadowLog.reset()
+        try {
+            val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
+            val webView = activity.getWebView()
+            val client = webView.webViewClient
+
+            val handler = mockk<SslErrorHandler>(relaxed = true)
+            client.onReceivedSslError(
+                webView,
+                handler,
+                sslError(url = "https://chatplayground.ai/page?secret=token"),
+            )
+
+            assertTrue(
+                "SSL error must be logged at error level",
+                ShadowLog.getLogsForTag("SSL_ERROR").isNotEmpty(),
+            )
+            val logged = ShadowLog.getLogsForTag("SSL_ERROR").first().msg
+            assertTrue(
+                "Logged URL must strip query parameters",
+                logged.contains("https://chatplayground.ai/page"),
+            )
+            assertFalse(
+                "Logged URL must not expose query parameters",
+                logged.contains("secret=token"),
+            )
+            assertTrue(
+                "Logged message must contain primary error code",
+                logged.contains("-1"),
+            )
+        } finally {
+            ShadowLog.reset()
+        }
     }
 }
