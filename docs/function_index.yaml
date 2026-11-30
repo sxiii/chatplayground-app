@@ -4,7 +4,7 @@
 
 format: function_index_v1
 source: docs/FUNCTIONS.md
-count: 60
+count: 61
 functions:
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
@@ -164,21 +164,21 @@ functions:
     section_title: "Application Runtime Functions"
     name: ImmersiveModeState.load/toggle
     signature: ImmersiveModeState.load/toggle
-    description: "Loads and persists the user's immersive-mode choice in `immersive_mode_prefs`."
+    description: "Pure-JVM state manager loading and persisting the user's immersive-mode choice in `immersive_mode_prefs`."
     source: list
     line: 81
   - section: 3
     section_title: "Application Runtime Functions"
     name: ImmersiveModeWindowAdapter.apply
     signature: ImmersiveModeWindowAdapter.apply
-    description: "Applies the persisted choice to the activity window by hiding or showing system bars through `WindowInsetsControllerCompat`; transient bars remain available with an edge swipe."
+    description: "Thin Android window-insets adapter implementing `ImmersiveModeState.WindowApplier` using `WindowInsetsControllerCompat` to hide or show system bars; transient bars remain available with an edge swipe."
     source: list
     line: 82
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Menu integration"
     signature: ""
-    description: "`action_toggle_immersive_mode` toggles the persisted state, applies it immediately, and updates the menu title. The adapter is injectable behind a small window-controller interface so state and menu behavior remain testable without a device."
+    description: "`action_toggle_immersive_mode` toggles the persisted state, applies it immediately via `ImmersiveModeState.applyTo`, and updates the menu title. The adapter seam allows full testability without a real window."
     source: list
     line: 83
   - section: 3
@@ -262,167 +262,174 @@ functions:
     section_title: "Application Runtime Functions"
     name: "`load(prefs)` / `toggle(prefs)`"
     signature: ""
-    description: "Reads and persists the `immersive_mode` preference so the choice survives activity recreation."
+    description: "Pure-JVM decision layer reading and persisting the `immersive_mode` preference so the choice survives activity recreation."
     source: list
     line: 109
   - section: 3
     section_title: "Application Runtime Functions"
-    name: ImmersiveModeWindowAdapter.apply
-    signature: "ImmersiveModeWindowAdapter.apply(window, immersive)"
-    description: "Uses `WindowInsetsControllerCompat` to hide/show system bars, with transient bars available through an edge swipe."
+    name: WindowApplier
+    signature: WindowApplier
+    description: "Nested functional interface inside `ImmersiveModeState` (`fun apply(immersive: Boolean)`). It is the seam that decouples the pure state/persistence layer from the Android window API, so the state and its application rules are unit-testable without a device or shadow plumbing."
     source: list
     line: 110
   - section: 3
     section_title: "Application Runtime Functions"
-    name: Integration
-    signature: ""
-    description: "`MainActivity` restores the setting before the first page load; the menu toggles it immediately and updates between \"Enter Immersive Mode\" and \"Exit Immersive Mode\"."
+    name: ImmersiveModeWindowAdapter.apply
+    signature: "ImmersiveModeWindowAdapter.apply(window, immersive)"
+    description: "The production implementation of `WindowApplier`; uses `WindowInsetsControllerCompat` to hide/show system bars, with transient bars available through an edge swipe."
     source: list
     line: 111
+  - section: 3
+    section_title: "Application Runtime Functions"
+    name: Integration
+    signature: ""
+    description: "`MainActivity` restores the persisted setting in `onCreate` before the first page load and applies it through the seam; the menu toggles it and updates between \"Enter Immersive Mode\" and \"Exit Immersive Mode\"."
+    source: list
+    line: 112
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Instrumentation coverage"
     signature: ""
     description: "`ImmersiveModeWindowAdapterInstrumentedTest` applies both states to a real activity window and verifies the insets controller uses transient-by-swipe behavior while hiding and restoring system bars."
     source: list
-    line: 112
+    line: 113
   - section: 3
     section_title: "Application Runtime Functions"
     name: resolve
     signature: "resolve(url: String?): String?"
     description: "Maps incoming deep link Intents (scheme `chatplayground://` or `https://chatplayground.ai`) to canonical WebView URLs."
     source: list
-    line: 115
+    line: 116
   - section: 3
     section_title: "Application Runtime Functions"
     name: getOrigins
     signature: getOrigins(callback)
     description: "Fetches a map of origins (e.g., `https://chatplayground.ai`) that have stored data (localStorage/IndexedDB) and their usage."
     source: list
-    line: 118
+    line: 119
   - section: 3
     section_title: "Application Runtime Functions"
     name: deleteOrigin
     signature: deleteOrigin(origin)
     description: "Clears all WebStorage for a specific origin."
     source: list
-    line: 119
+    line: 120
   - section: 3
     section_title: "Application Runtime Functions"
     name: deleteAllData
     signature: deleteAllData()
     description: "Clears WebStorage for all origins (delegated to by `DataClearer`)."
     source: list
-    line: 120
+    line: 121
   - section: 3
     section_title: "Application Runtime Functions"
     name: showSiteDataManagementDialog
     signature: showSiteDataManagementDialog(activity)
     description: "Displays an interactive dialog listing origins with data, allowing per-site or global clearing. After a single-origin deletion, it re-fetches origins and refreshes the dialog so the cleared origin disappears immediately; when no origins remain, the empty-state message dialog is shown."
     source: list
-    line: 121
+    line: 122
   - section: 3
     section_title: "Application Runtime Functions"
     name: Testability
     signature: ""
     description: "Uses injectable seams (`originFetcher`, `originDeleter`, `allDataDeleter`) so the UI and logic can be verified under Robolectric where the real `WebStorage` is a stub."
     source: list
-    line: 122
+    line: 123
   - section: 4
     section_title: "Code Formatting Enforcement (CI)"
     name: Plugin
     signature: ""
     description: "`org.jmailen.kotlinter` version `4.3.0`."
     source: list
-    line: 127
+    line: 128
   - section: 4
     section_title: "Code Formatting Enforcement (CI)"
     name: "./gradlew :app:lintKotlin"
     signature: "./gradlew :app:lintKotlin"
     description: "Verifies Kotlin source formatting for `src/main` and `src/test`."
     source: list
-    line: 128
+    line: 129
   - section: 5
     section_title: "WebView Asset Interception (`AssetRequestHandler`)"
     name: assetPathFor
     signature: "assetPathFor(url: String): String?"
     description: "Maps `file:///android_asset/<path>` to bundled assets (`offline.html`). Intercepted in `shouldInterceptRequest` to serve bytes directly from the APK."
     source: list
-    line: 131
+    line: 132
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: "Retry Budget"
     signature: ""
     description: "Exponential backoff retry (default 3 retries) for main-frame load failures. Reset on successful commit or new Intent. Sub-frame failures never retry."
     source: list
-    line: 134
+    line: 135
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: backoffDelayMs
     signature: backoffDelayMs()
     description: "Returns `baseDelayMs * 2^retryCount` for the next retry, clamped at `maxDelayMs`. Defaults: `baseDelayMs = 1000`, `maxDelayMs = 60000`. (See `NavigationRetryPolicyTest` for executable fixtures and cap assertions)."
     source: list
-    line: 135
+    line: 136
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: "Overflow protection"
     signature: ""
     description: "The exponent is bounded (`MAX_SAFE_EXPONENT = 62`) so a very large retry count cannot overflow a `Long`; the delay always clamps to the positive `maxDelayMs` cap and never wraps negative."
     source: list
-    line: 136
+    line: 137
   - section: 7
     section_title: "WebView Gesture Navigation (`GestureNavigationHandler`)"
     name: "Swipe Gestures"
     signature: ""
     description: "Detects horizontal flings for history navigation (Right = Back, Left = Forward)."
     source: list
-    line: 150
+    line: 151
   - section: 7
     section_title: "WebView Gesture Navigation (`GestureNavigationHandler`)"
     name: "Content Awareness"
     signature: ""
     description: "`canContentScrollHorizontally()` keeps swipe events for code blocks and carousels inside the WebView instead of navigating history."
     source: list
-    line: 151
+    line: 152
   - section: 9
     section_title: "Test Utility: Singleton Cleanup (`SingletonCleanupRule`)"
     name: TestWatcher
     signature: ""
     description: "Shared JUnit rule that resets `AppLock`, `DesktopModeHandler`, and `SecureStorage` seams after every test to prevent cross-test state contamination."
     source: list
-    line: 162
+    line: 163
   - section: 10
     section_title: "Robolectric 4.18.1 Dialog Shadow Quirk"
     name: Rule
     signature: ""
     description: "tests asserting a visible alert dialog must read `getLatestDialog()` and cast to `AlertDialog`, e.g. `val alert = ShadowAlertDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog`. Do not assert non-null on `getLatestAlertDialog()` — it will always be null regardless of dialog state."
     source: list
-    line: 166
+    line: 167
   - section: 10
     section_title: "Robolectric 4.18.1 Dialog Shadow Quirk"
     name: "Affected tests"
     signature: ""
     description: "`MainActivitySiteDataTest` (origin listing, delete-origin click, empty-state) already uses the `getLatestDialog()` cast pattern. Any future dialog test must follow it."
     source: list
-    line: 167
+    line: 168
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: scripts/export_function_index.py
     signature: scripts/export_function_index.py
     description: ""
     source: heading
-    line: 171
+    line: 172
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: ci_check_function_index.py
     signature: ci_check_function_index.py
     description: ""
     source: heading
-    line: 177
+    line: 178
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: ci_check_function_index_coverage.py
     signature: ci_check_function_index_coverage.py
     description: ""
     source: heading
-    line: 184
+    line: 185
