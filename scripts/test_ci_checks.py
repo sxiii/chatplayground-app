@@ -1099,5 +1099,102 @@ class FunctionIndexGuardTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
 
+class KDocLinksGuardTest(unittest.TestCase):
+    """Tests for scripts/ci_check_kdoc_links.py — KDoc link resolution guard."""
+
+    SCRIPT = str(REPO_ROOT / "scripts" / "ci_check_kdoc_links.py")
+
+    def _write_source(self, base: Path, content: str) -> None:
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "Foo.kt").write_text(content, encoding="utf-8")
+
+    def _run_guard(self, base: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(REPO_ROOT / self.SCRIPT), "--main", str(base)],
+            capture_output=True,
+            text=True,
+        )
+
+    def _tmp_kotlin(self, content: str) -> tuple[str, int]:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self._write_source(base, content)
+            result = self._run_guard(base)
+        return result.stdout + result.stderr, result.returncode
+
+    def test_all_kdoc_links_resolve(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    /** Links to [Bar]. */
+    fun bar() {}
+    /** Links to [Bar.baz()] on [Bar]. */
+    fun useBar(b: Bar) {}
+    /** Links to standard [String]. */
+    fun s() {}
+}
+class Bar {
+    /** Docs. */
+    fun baz() {}
+}
+"""
+        )
+        self.assertEqual(returncode, 0, stdout)
+
+    def test_dangling_kdoc_link_fails(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    /** References [NonexistentSymbol] which does not exist. */
+    fun bar() {}
+}
+"""
+        )
+        self.assertEqual(returncode, 1)
+        self.assertIn("NonexistentSymbol", stdout)
+
+    def test_function_parameter_reference_resolves(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    /** Removes the item at [key]. */
+    fun remove(key: String) {}
+}
+"""
+        )
+        self.assertEqual(returncode, 0, stdout)
+
+    def test_lambda_parameter_reference_resolves(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    fun click(listener: (item: Int) -> Unit) {
+        listener(1)
+        /** The [item] clicked. */
+    }
+    /** Sets [which] to the clicked position. */
+    fun set(which: Int) {}
+}
+"""
+        )
+        self.assertEqual(returncode, 0, stdout)
+
+    def test_stdlib_reference_passes_without_definition(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    /** Converts to [String]. */
+    fun toText() -> String = ""
+}
+"""
+        )
+        self.assertEqual(returncode, 0, stdout)
+
+    def test_member_reference_on_whitelisted_type_passes(self):
+        stdout, returncode = self._tmp_kotlin(
+            """class Foo {
+    /** Loads via [loadUrl] on a [WebView]. */
+    fun load(webView: android.webkit.WebView) {}
+}
+"""
+        )
+        self.assertEqual(returncode, 0, stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -189,3 +189,44 @@ cleared. This is a constants-only utility and has no runtime side effects.
 - **Ratchet:** `ci_function_index_coverage_allowlist.txt` holds the pre-guard backlog of undocumented functions. It is shrink-only: delete a line when the function is documented, never add one to silence new code.
 - **Usage:** `python3 ci_check_function_index_coverage.py [--main app/src/main/java] [--index docs/function_index.yaml] [--allowlist ci_function_index_coverage_allowlist.txt]`.
 - **Self-test:** `scripts/test_ci_checks.py::FunctionIndexCoverageGuardTest` covers the missing-function failure, the allowlist escape, the fully-documented pass, and that `open`/`abstract` functions are still checked.
+
+## 12. KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)
+
+### Purpose
+Every KDoc `[Symbol]` reference in `app/src/main/java/**/*.kt` must resolve to a real
+symbol defined in the same tree, a function/lambda parameter in scope, or a
+whitelisted standard-library / Android framework type. A dangling `[Foo]` link
+silently documents something that does not exist; this guard fails CI when any
+KDoc reference cannot be resolved.
+
+### Scope
+- Kotlin declarations that introduce a name: `class`, `object`, `interface`,
+  `enum`, `fun`, `val`, `var`, `typealias`.
+- Function parameter names (`[key]` on `fun remove(key: String)` documents that
+  parameter) and lambda parameter names (`{ item: Int -> ... }`).
+- KDoc reference spans `[Name]` or `[Name.member]` / `[Name.member()]` — only
+  the leading identifier token is checked.
+- Anything in `WHITELIST` (Kotlin stdlib + common Android framework types) or
+  `WHITELIST_MEMBERS` (known members of those types) is accepted without a
+  project definition.
+
+### Behavior
+Fails CI with a clear report listing each dangling `[ref]` at `path:line` when
+a reference cannot be resolved to any of the above.
+
+### Usage
+`python3 scripts/ci_check_kdoc_links.py [--main app/src/main/java]`
+
+Exit codes: `0` = all links resolve, `1` = dangling link found, `2` = usage error.
+
+### Ratchet
+`WHITELIST` / `WHITELIST_MEMBERS` are shrink-only: never add to silence a new
+project symbol that lacks a definition — give it a definition instead.
+
+### Self-test
+`scripts/test_ci_checks.py::KDocLinksGuardTest` proves the guard resolves links
+to defined symbols, function parameters, lambda parameters, whitelisted stdlib
+types, and whitelisted members; and that it fails on a dangling reference.
+
+### CI position
+Run as `Verify KDoc Links Resolve` immediately after `Verify Public API Docs/KDoc Guard` in `.github/workflows/build.yml`.

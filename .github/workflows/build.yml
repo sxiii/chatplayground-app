@@ -119,6 +119,9 @@ jobs:
       - name: Verify Public API Docs/KDoc Guard
         run: python3 ci_check_public_api_docs.py --allowlist ci_public_api_docs_allowlist.txt
 
+      - name: Verify KDoc Links Resolve
+        run: python3 scripts/ci_check_kdoc_links.py
+
       - name: Record Latest Green Run into Autonomy Status Files
         env:
           GH_TOKEN: ${{ github.token }}
