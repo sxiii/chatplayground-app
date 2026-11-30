@@ -7,7 +7,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 /** Applies immersive-mode state to an Android activity window. Production implementation behind the `WindowApplier` seam. */
 object ImmersiveModeWindowAdapter {
-    fun apply(window: android.view.Window, immersive: Boolean) {
+    fun apply(
+        window: android.view.Window,
+        immersive: Boolean,
+    ) {
         val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior =
             androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
