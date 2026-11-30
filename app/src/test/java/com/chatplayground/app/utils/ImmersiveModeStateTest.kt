@@ -63,11 +63,11 @@ class ImmersiveModeStateTest {
         val captured = mutableListOf<Boolean>()
         val applier = ImmersiveModeState.WindowApplier { captured += it }
 
-        ImmersiveModeState.isImmersive = true
+        ImmersiveModeState.toggle(preferences)
         ImmersiveModeState.applyTo(applier)
         assertTrue(captured.single())
 
-        ImmersiveModeState.isImmersive = false
+        ImmersiveModeState.toggle(preferences)
         captured.clear()
         ImmersiveModeState.applyTo(applier)
         assertFalse(captured.single())
@@ -81,7 +81,7 @@ class ImmersiveModeStateTest {
         ImmersiveModeState.applyTo(applier)
         assertEquals(listOf(false), captured)
 
-        ImmersiveModeState.isImmersive = true
+        ImmersiveModeState.toggle(preferences)
         ImmersiveModeState.applyTo(applier)
         assertEquals(listOf(false, true), captured)
     }
