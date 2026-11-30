@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowCookieManager
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityCookieTest {
@@ -45,5 +46,27 @@ class MainActivityCookieTest {
             "session=abc123",
             cookieManager.getCookie("https://chatplayground.ai"),
         )
+    }
+
+    @Test
+    fun cookiesAreFlushedOnPause() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        val cookieManager = CookieManager.getInstance()
+
+        activity.onPause()
+
+        assertTrue("CookieManager.flush() must be called in onPause to persist cookies",
+            ShadowCookieManager.wasFlushCalled())
+    }
+
+    @Test
+    fun cookiesAreFlushedOnDestroy() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().resume().get()
+        val cookieManager = CookieManager.getInstance()
+
+        activity.onDestroy()
+
+        assertTrue("CookieManager.flush() must be called in onDestroy to persist cookies",
+            ShadowCookieManager.wasFlushCalled())
     }
 }

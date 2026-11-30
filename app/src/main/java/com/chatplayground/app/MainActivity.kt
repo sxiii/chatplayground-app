@@ -385,7 +385,17 @@ class MainActivity : AppCompatActivity(), GestureNavigationTarget {
         handleShortcutIntent(intent)
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Item 283: Ensure cookies are explicitly synced and persisted before lifecycle end
+        android.webkit.CookieManager.getInstance().flush()
+    }
+
     override fun onDestroy() {
+        // Item 283: also flush cookies at destroy
+        if (::webView.isInitialized) {
+            android.webkit.CookieManager.getInstance().flush()
+        }
         // An Android WebView does not die with its activity: unless destroy() is called it
         // keeps the activity context and its renderer binding alive past the activity's life.
         // Detach first (a WebView destroyed while still attached is removed on the next
