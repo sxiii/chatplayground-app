@@ -1,8 +1,8 @@
 package com.chatplayground.app
 
-import android.net.http.SslCertificate
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Assert.assertEquals
@@ -24,7 +24,10 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySslErrorTest {
     private fun sslError(url: String = "https://chatplayground.ai"): SslError =
-        SslError(-1, SslCertificate(ByteArray(0)), url)
+        mockk<SslError> {
+            every { primaryError } returns -1
+            every { url } returns url
+        }
 
     @Test
     fun sslErrorPolicyCancelsConnectionAndNeverProceeds() {
