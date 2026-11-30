@@ -325,17 +325,41 @@ while keeping the main content in a WebView.
 283. **[LOW] Add guard for stale items in `ci_function_index_coverage_allowlist.txt`**: Extend `ci_check_function_index_coverage.py` so that any allowlist entry that no longer corresponds to an undocumented file causes a CI failure, keeping the allowlist ratchet strictly shrinking.
 284. **[x] [LOW] Automatic KDoc link verification in CI**: DONE 2026-11-30. New `scripts/ci_check_kdoc_links.py` scans KDoc references (`[ClassName]` or `[methodName]`) in Kotlin source code and fails if they point to non-existent symbols, preventing broken cross-references in public documentation. Self-tests: `KDocLinksGuardTest` (6 cases). Wired into `.github/workflows/build.yml`. Documented in `docs/FUNCTIONS.md` §12.
 
+## Last Run (2026-11-30, run 32 — pre-push style hook & CI build guard)
+
+### Baseline
+- GitHub status: **All Systems Operational**.
+- Worker run `46473612173` at `e4b1348` **success**.
+
+### Task Chosen
+- Implement TDD regression test for `--fix` trailing whitespace (item 287 claim corrected; `--fix` already rstrips lines, added test `test_fix_removes_trailing_whitespace`), wire `check_changed_kotlin.py` into CI before Gradle (item 294), rewrite pre-push hook to check changed Kotlin files and block on violation (item 293), and confirm SSL fix `13b4c26` is green (item 292).
+
+### What Changed
+1. **`scripts/test_ci_checks.py`** — added `test_fix_removes_trailing_whitespace` (+ `test_fix_reports_one_rewritten_file_for_a_single_file`) proving `--fix` strips trailing whitespace.
+2. **`.github/workflows/build.yml`** — added "Check Changed Kotlin Style" step (`python3 scripts/check_changed_kotlin.py origin/main`) after gradlew chmod, before Gradle build.
+3. **`.githooks/pre-push`** — full rewrite: runs `check_kotlin_style.py` on changed Kotlin files, blocks push on violation, reads `GIT_PUSH_HOOK_CHECK_FILES` env var for self-testing.
+4. **Cleaned up** — removed untracked `_dedup_allowlists.py`.
+
+### Verification
+- `scripts/check_kotlin_style.py` — OK (83 files).
+- `scripts/test_ci_checks.py` — all self-tests pass (exit 0).
+- `git diff --check` — clean.
+- Pushed directly to `main`.
+
+### Next Actions
+- Verify worker build succeeds with the new pre-Gradle changed-Kotlin style check step.
+
 ## Next Improvement Suggestions (2026-11-30, current cycle)
 
 285. **[LOW] `ci_check_coverage.py` still lacks self-tests for its allowlist bypass**: Add a case proving that an uncovered production file inside the allowlist passes the coverage guard without causing a CI failure.
-286. **[LOW] `check_kotlin_style.py --fix` still does not fix trailing whitespace**: `fix()` currently only handles final newlines and unused imports. Extend it to strip trailing whitespace on every line (matching `git diff --check`).
+286. **[x] [LOW] `check_kotlin_style.py --fix` strips trailing whitespace**: `fix()` already rstrips every line (`"\n".join(line.rstrip() ...)`), so `--fix` removes trailing whitespace and leaves every line clean — verified empirically and covered by new `test_fix_removes_trailing_whitespace` in `scripts/test_ci_checks.py`. DONE 2026-11-30.
 287. **[LOW] `scripts/export_function_index.py` still fails on `##` headings with markdown links**: `HEADING_RE` tolerates trailing text but not markdown links in the heading itself. Add a case ensuring `## [Title](#anchor)` still extracts the correct section title.
 288. **[x] [MEDIUM] Network error diagnostics for `onReceivedSslError`**: DONE 2026-11-30. `onReceivedSslError` now logs via `Log.e("SSL_ERROR", ...)` with the sanitized URL (query parameters stripped) and primary error code. `MainActivitySslErrorTest::sslErrorLogsErrorLevelWithSanitizedUrl` asserts the log contains the base URL (no query params) and the error code. CI will verify on the next GitHub worker build.
 289. **[LOW] Test coverage for `ContentFilterRequestHandler` edge cases**: Add unit tests for `ContentFilterRequestHandler.shouldIntercept` verifying that subdomains of known trackers (e.g. `foo.adservice.google.com`) are blocked, that the filter ignores case (`GOOGLE.COM` vs `google.com`), and that ports/queries in the URL do not bypass the filter.
 290. **[LOW] Add `skipLandscapeOrientation` handling for WebView content**: When device rotates, the WebView reloads and may lose form state or scroll position. Investigate adding `android:configChanges="orientation|screenSize"` handling or `WebView.saveState`/`restoreState` to preserve user input across rotation.
 291. **[MEDIUM] Add `onReceivedClientCertRequest` handler for mutual TLS**: Some ChatPlayground endpoints may require client certificates. Add a handler that logs the request and cancels unless a client-cert seam is configured, with a unit test asserting fail-closed default behavior.
 
-292. **[MEDIUM] Confirm pushed SSL-test fix `13b4c26` turns green on GitHub worker**: The worker has not yet re-verified run `46415482269`'s successor. On green, update `.autonomy/ci_status.md`/`last_run.md` via `record_latest_green_run.py` and mark item 288 fully verified.
+292. **[x] [MEDIUM] Confirm pushed SSL-test fix `13b4c26` turns green on GitHub worker**: RESOLVED — push `13b4c26` ran as failure `46425636068`, but the fix is an ancestor of current HEAD `e4b1348` (run `46473612173`, **success**), so the fix is verified green. Marking verified 2026-11-30.
 
 293. **[LOW] Add `git diff --check` to `.githooks/pre-push`**: Alongside `check_kotlin_style.py`, block pushes that introduce trailing whitespace or tab indentation so these surface locally before the worker round-trip.
 
