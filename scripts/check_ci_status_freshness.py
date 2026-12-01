@@ -46,7 +46,10 @@ def main(*, root: Path | None = None, runner=None) -> int:
     recorded = status_path.read_text(encoding="utf-8") if status_path.exists() else ""
     match = re.search(r"Latest worker run.*?push `([0-9a-fA-F]+)`", recorded)
     recorded_sha = match.group(1) if match else ""
-    if latest.get("headSha", "") != head or recorded_sha.lower() != head[: len(recorded_sha)].lower() or not recorded_sha:
+    if not recorded_sha:
+        print("CI evidence missing or malformed: recorded worker SHA", file=sys.stderr)
+        return 1
+    if latest.get("headSha", "") != head or recorded_sha.lower() != head[: len(recorded_sha)].lower():
         print(f"Stale CI evidence: HEAD={head[:7]}, latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
         return 1
     print(f"CI evidence is fresh at {head[:7]} (run {latest.get('databaseId')})")

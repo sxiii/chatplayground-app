@@ -68,9 +68,11 @@ IMPLEMENTED — Markdown-linked `## [Title](#anchor)` headings are now parsed by
 - Regenerated the index locally; `ci_check_function_index.py` passes with 69 functions.
 - Replacement push is required before this cycle is complete.
 
-## Current Cycle Outcome (2026-12-01 — CI status freshness guard, item 300)
-- Added `scripts/check_ci_status_freshness.py`; its self-tests cover fresh, stale, and missing-green-run evidence.
-- Updated `docs/FUNCTIONS.md` before implementation and regenerated `docs/function_index.yaml` (70 functions).
-- Local checks: 74 CI self-tests passed; all function-index, coverage, public-API, KDoc, Kotlin-style, and diff checks passed. Gradle was not run locally.
-- The guard reports expected stale evidence until this cycle's pushed worker completes.
-- Next: push, verify the worker, then rerun the freshness guard and record the green run.
+## Current Cycle Outcome (2026-12-01 — malformed CI evidence guard, item 302)
+- Baseline worker `46558859769` for HEAD `1e3ace7` was verified green across APK builds, instrumentation assembly, tests, lint, ktlint, JaCoCo, and guards; GitHub Status API was operational.
+- Added the malformed-SHA contract to `docs/FUNCTIONS.md` before implementation, then added a TDD regression test and distinct fail-closed diagnostic for missing/malformed recorded worker SHA.
+- Focused freshness tests initially exposed a missing test import, then passed after repair. Full `scripts/test_ci_checks.py` passed **75 tests**; function index regenerated (70 functions), Kotlin style and `git diff --check` passed. Gradle was not run locally.
+- Synced CI evidence to worker `46558859769` / `1e3ace7` and added ranked suggestions 303–304 to `vision.md`.
+
+## Next Actions
+- Commit and push this cycle to `main`, verify the new GitHub worker, then run the freshness guard against the completed worker.

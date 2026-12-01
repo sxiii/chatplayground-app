@@ -576,6 +576,34 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 0,
             )
 
+    def test_fails_with_distinct_message_when_recorded_sha_is_malformed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = "d" * 40
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                "- **Latest worker run**: `123` (push `not-a-sha`) — **success**\n",
+                encoding="utf-8",
+            )
+            mod = _load_status_freshness_module()
+            runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+
+            def runner(args: list[str]) -> subprocess.CompletedProcess:
+                if args[:2] == ["git", "rev-parse"]:
+                    return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+                return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+            import contextlib
+            import io
+            import json
+
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                result = mod.main(root=root, runner=runner)
+            self.assertNotEqual(result, 0)
+            self.assertIn("missing or malformed", stderr.getvalue())
+
 
 class RecordLatestGreenRunTest(unittest.TestCase):
     """``scripts/record_latest_green_run.py`` must record the latest green main run.
