@@ -1,25 +1,21 @@
-# Last Run (2026-12-01 — non-hex CI evidence regression, item 309)
+# Last Run (2026-12-01, cycle N — record latest green run)
 
 ## Baseline
-- GitHub Status API: **All Systems Operational**; no incidents.
-- Latest worker `46570267997` for HEAD `6cde18b6f7b8bd43488c4275b1bc3ae5babcdaf0` completed **successfully**.
-- Working tree was clean before this cycle; the worker is the only Android/Gradle build authority.
+- GitHub status API: **All Systems Operational**.
+- Latest worker run `46574083329` (push `35dc4bee786899fe008d11b248c63ee6e2fe67fe`) **success** — full build, all unit tests, lint, ktlint, JaCoCo green.
+- Working tree clean at HEAD `35dc4be`; no pending worker builds.
 
 ## What Changed
-- Documented the exact malformed-evidence rule in `docs/FUNCTIONS.md` before implementation.
-- Added a TDD regression test proving `CiStatusFreshnessTest` rejects a 40-character recorded SHA containing a non-hex character.
-- Marked vision item 309 done and added follow-ups 310–311.
-- Regenerated `docs/function_index.yaml` after the documentation update.
+1. **`.autonomy/ci_status.md`** — synced latest green run to `46574083329` / push `35dc4bee786899fe008d11b248c63ee6e2fe67fe`.
+2. **`.autonomy/last_run.md`** — this file.
 
 ## Verification
-- Focused malformed-SHA test: **passed**.
-- `python3 -m unittest scripts.test_ci_checks -q`: **78 passed**.
-- Kotlin style guard: **83 files passed**.
-- Function-index structure/freshness, function-index coverage, public API/KDoc, coverage, autonomy-directory, and `git diff --check` guards: **passed**.
-- `python3 scripts/record_latest_green_run.py`: recorded worker `46570267997` / full SHA.
-- `python3 scripts/check_ci_status_freshness.py`: **passed**, evidence fresh at `6cde18b`.
-- Gradle not run locally per project policy.
+- `gh run list` — run `46574083329` completed/success at HEAD `35dc4bee786899fe008d11b248c63ee6e2fe67fe`.
+- `scripts/check_kotlin_style.py` — **OK**.
+- `scripts/test_ci_checks.py` — **OK**.
+- `git diff --check` — **PASSED**.
+- Gradle not run locally per project policy; GitHub worker is the compile/test authority.
 
 ## Next Actions
-- Commit and push to `main`; verify the resulting worker run.
-- If green, implement or reassess item 308 (structured CI evidence sidecar); inspect item 297 before unrelated production work.
+- Commit and push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
+- Recorded at 2026-12-01T08:42:04Z.

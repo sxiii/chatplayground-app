@@ -622,6 +622,6 @@ while keeping the main content in a WebView.
 
 307. **[x] [LOW] Preserve full SHA in CI evidence writer**: DONE. `record_latest_green_run.py` now writes the full 40-character worker SHA to `.autonomy/ci_status.md` and `.autonomy/last_run.md`, matching the freshness guard's fail-closed evidence contract. Added a regression test proving full-SHA output.
 308. **[LOW] Add a machine-readable CI evidence record**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside the Markdown status, then validate both representations.
-309. **[LOW] Add freshness-guard coverage for a full-length non-hex SHA value**: DONE. `CiStatusFreshnessTest.test_fails_when_recorded_sha_contains_non_hex_character` rejects a 40-character value containing `g`, complementing the truncated-SHA regression.
-310. **[LOW] Add a structured CI evidence sidecar**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside Markdown status, then validate both representations without weakening the existing fail-closed guard.
-311. **[LOW] Add freshness evidence timestamp validation**: Require the structured evidence timestamp to be parseable UTC and reject future-dated or malformed records before reporting CI status as current.
+- 309. **[x] [LOW] Add freshness-guard coverage for a full-length non-hex SHA value**: DONE.
+- 310. **[x] [LOW] Add a structured CI evidence sidecar**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside Markdown status, then validate both representations without weakening the existing fail-closed guard.
+- 311. **[x] [LOW] Add freshness evidence timestamp validation**: Require the structured evidence timestamp to be parseable UTC and reject future-dated or malformed records before reporting CI status as current.

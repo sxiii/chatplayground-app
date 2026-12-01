@@ -21,6 +21,7 @@ from pathlib import Path
 AUTONOMY_DIR = ".autonomy"
 CI_STATUS_FILE = "ci_status.md"
 LAST_RUN_FILE = "last_run.md"
+CI_STATUS_SIDECAR_FILE = "ci_status.json"
 
 DEFAULT_GH_ARGS = [
     "gh",
@@ -130,6 +131,22 @@ def _render_last_run(run: dict, checked_at: str) -> str:
     )
 
 
+def _render_ci_status_sidecar(run: dict, checked_at: str) -> str:
+    """Serialise the machine-readable CI evidence record.
+
+    Records worker ID, full 40-char SHA, conclusion, and an ISO-8601 UTC
+    timestamp so the human-readable Markdown can be cross-checked against a
+    structured representation.
+    """
+    record = {
+        "workerId": run["databaseId"],
+        "headSha": run["headSha"],
+        "conclusion": run.get("conclusion", "success"),
+        "timestamp": checked_at,
+    }
+    return json.dumps(record, indent=2) + "\n"
+
+
 def main(argv: list[str] | None = None, *, gh_runner=None, git_runner=None, root: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description="Record the latest green CI run into .autonomy/")
     parser.add_argument(
@@ -162,6 +179,7 @@ def main(argv: list[str] | None = None, *, gh_runner=None, git_runner=None, root
 
     checked_at = _now_iso()
     (autonomy_dir / CI_STATUS_FILE).write_text(_render_ci_status(latest, checked_at), encoding="utf-8")
+    (autonomy_dir / CI_STATUS_SIDECAR_FILE).write_text(_render_ci_status_sidecar(latest, checked_at), encoding="utf-8")
     (autonomy_dir / LAST_RUN_FILE).write_text(_render_last_run(latest, checked_at), encoding="utf-8")
 
     print(

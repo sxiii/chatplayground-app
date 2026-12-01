@@ -49,6 +49,29 @@ def main(*, root: Path | None = None, runner=None) -> int:
     if not recorded_sha or not re.fullmatch(r"[0-9a-fA-F]{40}", recorded_sha):
         print("CI evidence missing or malformed: recorded worker SHA must be 40 hexadecimal characters", file=sys.stderr)
         return 1
+
+    # Validate machine-readable sidecar: must exist, be valid JSON, carry the
+    # same worker SHA as the Markdown, and include an ISO-8601 timestamp.
+    sidecar_path = root / ".autonomy" / "ci_status.json"
+    if not sidecar_path.exists():
+        print("CI sidecar missing: .autonomy/ci_status.json not found", file=sys.stderr)
+        return 1
+    try:
+        sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"CI sidecar malformed JSON: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(sidecar, dict):
+        print("CI sidecar malformed: expected a JSON object", file=sys.stderr)
+        return 1
+    sidecar_sha = sidecar.get("headSha", "")
+    if not isinstance(sidecar_sha, str) or sidecar_sha.lower() != recorded_sha.lower():
+        print("CI sidecar disagrees with Markdown: headSha mismatch", file=sys.stderr)
+        return 1
+    if not isinstance(sidecar.get("timestamp"), str) or not sidecar["timestamp"]:
+        print("CI sidecar malformed: missing timestamp", file=sys.stderr)
+        return 1
+
     if latest.get("headSha", "") != head or recorded_sha.lower() != head[: len(recorded_sha)].lower():
         print(f"Stale CI evidence: HEAD={head[:7]}, latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
         return 1

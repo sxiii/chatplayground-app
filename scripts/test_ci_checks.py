@@ -539,10 +539,21 @@ class CiStatusFreshnessTest(unittest.TestCase):
         return mod.main(root=root, runner=runner)
 
     def _files(self, root: Path, sha: str) -> None:
+        import json
+
         autonomy = root / ".autonomy"
         autonomy.mkdir()
         (autonomy / "ci_status.md").write_text(
             f"- **Latest worker run**: `123` (push `{sha}`) — **success**\n",
+            encoding="utf-8",
+        )
+        (autonomy / "ci_status.json").write_text(
+            json.dumps({
+                "workerId": 123,
+                "headSha": sha,
+                "conclusion": "success",
+                "timestamp": "2026-12-01T00:00:00Z",
+            }),
             encoding="utf-8",
         )
 
@@ -623,6 +634,77 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 result = mod.main(root=root, runner=runner)
             self.assertNotEqual(result, 0)
             self.assertIn("missing or malformed", stderr.getvalue())
+
+    def test_fails_when_sidecar_is_missing_or_mismatched(self) -> None:
+        """The freshness guard must fail when the JSON sidecar is absent, malformed, or disagrees with the Markdown."""
+        import json
+
+        head = "a" * 40
+        runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+
+        def runner(args):
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{head}`) — **success**\n",
+                encoding="utf-8",
+            )
+            # Missing sidecar -> fail
+            self.assertNotEqual(mod.main(root=root, runner=runner), 0)
+
+            # Malformed JSON -> fail
+            (autonomy / "ci_status.json").write_text("{not json", encoding="utf-8")
+            self.assertNotEqual(mod.main(root=root, runner=runner), 0)
+
+            # SHA mismatch vs Markdown -> fail
+            (autonomy / "ci_status.json").write_text(
+                json.dumps({"workerId": 123, "headSha": "b" * 40, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            self.assertNotEqual(mod.main(root=root, runner=runner), 0)
+
+            # Missing timestamp -> fail
+            (autonomy / "ci_status.json").write_text(
+                json.dumps({"workerId": 123, "headSha": head, "conclusion": "success"}),
+                encoding="utf-8",
+            )
+            self.assertNotEqual(mod.main(root=root, runner=runner), 0)
+
+    def test_passes_when_sidecar_matches_markdown(self) -> None:
+        """The guard passes when the sidecar matches the Markdown and the worker is green at HEAD."""
+        import json
+
+        head = "a" * 40
+        runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+
+        def runner(args):
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{head}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps({"workerId": 123, "headSha": head, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            self.assertEqual(mod.main(root=root, runner=runner), 0)
 
 
 class RecordLatestGreenRunTest(unittest.TestCase):
@@ -737,6 +819,42 @@ class RecordLatestGreenRunTest(unittest.TestCase):
                 root=tmp_path,
             )
         self.assertNotEqual(rc, 0)
+
+    def test_writes_machine_readable_sidecar(self) -> None:
+        """The writer must emit `.autonomy/ci_status.json` alongside the Markdown.
+
+        The sidecar records worker ID, full SHA, conclusion, and an ISO-8601 UTC
+        timestamp so the human-readable status can be cross-checked against a
+        structured representation.
+        """
+        import datetime as _dt
+        import json
+
+        sha = "a" * 40
+        run = {
+            "databaseId": 777,
+            "headBranch": "main",
+            "headSha": sha,
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-01T03:00:00Z",
+            "url": "https://example.com/runs/777",
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mod = _load_record_module()
+            rc = mod.main(["--gh-json", self._make_gh_json([run])], root=root)
+            self.assertEqual(rc, 0)
+            sidecar = root / ".autonomy" / "ci_status.json"
+            self.assertTrue(sidecar.exists(), "ci_status.json sidecar was not written")
+            record = json.loads(sidecar.read_text(encoding="utf-8"))
+            self.assertEqual(record["workerId"], 777)
+            self.assertEqual(record["headSha"], sha)
+            self.assertEqual(record["conclusion"], "success")
+            # Timestamp must be parseable UTC ISO-8601.
+            parsed = _dt.datetime.strptime(record["timestamp"], "%Y-%m-%dT%H:%M:%SZ")
+            self.assertEqual(parsed.tzinfo, None)
 
 
 def _load_status_freshness_module():
