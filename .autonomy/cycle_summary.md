@@ -52,4 +52,11 @@ IMPLEMENTED — Markdown-linked `## [Title](#anchor)` headings are now parsed by
 ## Next Actions
 - Commit and push directly to `main`.
 - Verify the new GitHub worker `Build Android App` run; if red, inspect diagnostics before unrelated work.
-- Consider item 296 only after the worker is green.
+
+
+## Current Cycle Outcome (2026-12-01 — fail-closed instrumentation compile gate)
+- Implemented vision item 297: removed `|| true` from the GitHub `assembleAndroidTest` step so instrumentation compilation failures now fail the worker.
+- Documented the fail-closed contract in `docs/FUNCTIONS.md` before the workflow change.
+- Added TDD guard `InstrumentationWorkflowGuardTest.test_android_test_assembly_is_not_masked`: RED failed on the masking suffix, GREEN passed after removal.
+- Verification: 70 CI self-tests passed; coverage, function-index freshness/coverage, public API docs, KDoc links, Kotlin style, and `git diff --check` passed. Gradle was not run locally.
+- Next: push directly to `main` and verify the GitHub worker; inspect diagnostics first if it fails. Item 298 remains open.

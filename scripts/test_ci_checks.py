@@ -46,6 +46,7 @@ CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
+BUILD_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "build.yml"
 
 
 
@@ -416,6 +417,18 @@ class KotlinStyleGuardTest(unittest.TestCase):
             )
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("unused-import", result.stdout.lower())
+
+
+class InstrumentationWorkflowGuardTest(unittest.TestCase):
+    """The instrumentation APK compile step must fail closed."""
+
+    def test_android_test_assembly_is_not_masked(self) -> None:
+        workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
+        step_start = workflow.index("name: Assemble Android Test APK")
+        step_end = workflow.index("name: Run Unit Tests", step_start)
+        step = workflow[step_start:step_end]
+        self.assertIn("./gradlew :app:assembleAndroidTest", step)
+        self.assertNotIn("|| true", step)
 
 
 class CoverageGuardTest(unittest.TestCase):

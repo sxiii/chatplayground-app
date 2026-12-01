@@ -82,7 +82,7 @@ jobs:
       - name: Assemble Android Test APK (Instrumentation Tests)
         run: |
           set -o pipefail
-          ./gradlew :app:assembleAndroidTest --stacktrace --console=plain || true
+          ./gradlew :app:assembleAndroidTest --stacktrace --console=plain
 
       - name: Run Unit Tests
         run: |

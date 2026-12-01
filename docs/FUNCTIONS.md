@@ -13,7 +13,7 @@ This document describes the core build, CI/CD, and application runtime functions
   3. **Set up Android SDK:** Provisions the Android command-line tools, license acceptance, and `ANDROID_HOME` / `ANDROID_SDK_ROOT` / PATH via a SHA-pinned `android-actions/setup-android` action, declaring the required components through its `packages` input (`platform-tools`, `platforms;android-34`, `build-tools;34.0.0`) with `cmdline-tools-version: latest`.
   4. **Grant Gradle Wrapper Execution Permission:** Ensures `gradlew` is executable (`chmod +x gradlew`).
   5. **Build Debug APK:** Compiles and assembles the debug build via `./gradlew assembleDebug --stacktrace --console=plain`.
-  6. **Assemble Android Test APK (Instrumentation Tests):** Compiles the `androidTest` source set to catch compilation errors in device-bound code without needing an emulator.
+  6. **Assemble Android Test APK (Instrumentation Tests):** Compiles the `androidTest` source set to catch compilation errors in device-bound code without needing an emulator. This step is fail-closed: an assembly failure stops the workflow; it must not be masked with `|| true`.
   7. **Run Unit Tests:** Executes the JVM unit-test suite via `./gradlew testDebugUnitTest --no-daemon --stacktrace --console=plain`. The step no longer swallows failures — any non-zero exit blocks the pipeline.
   8. **Collect JUnit Test Results:** Copies `app/build/test-results/**/*.xml` into `junit-results/` so per-suite failures are inspectable without admin log access.
   9. **Check Unit Test Results:** Scans `junit-results/*.xml` via `ci_check_tests.py` and fails the pipeline when any `<testsuite>` reports non-zero `failures` or `errors`, or when no JUnit reports exist at all.
