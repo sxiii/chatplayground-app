@@ -67,3 +67,10 @@ IMPLEMENTED — Markdown-linked `## [Title](#anchor)` headings are now parsed by
 - Worker `46553502425` for `a183bb8` failed at `Verify Function Index Structure & Freshness` because `docs/function_index.yaml` was stale after the documentation change.
 - Regenerated the index locally; `ci_check_function_index.py` passes with 69 functions.
 - Replacement push is required before this cycle is complete.
+
+## Current Cycle Outcome (2026-12-01 — CI status freshness guard, item 300)
+- Added `scripts/check_ci_status_freshness.py`; its self-tests cover fresh, stale, and missing-green-run evidence.
+- Updated `docs/FUNCTIONS.md` before implementation and regenerated `docs/function_index.yaml` (70 functions).
+- Local checks: 74 CI self-tests passed; all function-index, coverage, public-API, KDoc, Kotlin-style, and diff checks passed. Gradle was not run locally.
+- The guard reports expected stale evidence until this cycle's pushed worker completes.
+- Next: push, verify the worker, then rerun the freshness guard and record the green run.

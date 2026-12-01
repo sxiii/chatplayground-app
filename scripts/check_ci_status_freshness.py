@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Fail when autonomy CI evidence is stale relative to the current HEAD."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+RUN_ARGS = [
+    "gh", "run", "list", "--workflow", "Build Android App",
+    "--branch", "main", "--limit", "20",
+    "--json", "databaseId,headBranch,headSha,status,conclusion,createdAt",
+]
+
+
+def _run(runner, args: list[str]) -> subprocess.CompletedProcess:
+    return runner(args) if runner else subprocess.run(args, capture_output=True, text=True)
+
+
+def _latest_green(runs: list[dict]) -> dict | None:
+    green = [r for r in runs if r.get("headBranch") == "main" and r.get("status") == "completed" and r.get("conclusion") == "success"]
+    return max(green, key=lambda r: r.get("createdAt") or "") if green else None
+
+
+def main(*, root: Path | None = None, runner=None) -> int:
+    root = root or Path.cwd()
+    git = _run(runner, ["git", "rev-parse", "HEAD"])
+    if git.returncode:
+        print("Unable to read repository HEAD", file=sys.stderr)
+        return 1
+    try:
+        runs_result = _run(runner, RUN_ARGS)
+        runs = json.loads(runs_result.stdout)
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"Unable to read GitHub worker runs: {exc}", file=sys.stderr)
+        return 1
+    latest = _latest_green(runs) if isinstance(runs, list) else None
+    if latest is None:
+        print("No completed successful Build Android App run on main", file=sys.stderr)
+        return 1
+    head = git.stdout.strip()
+    status_path = root / ".autonomy" / "ci_status.md"
+    recorded = status_path.read_text(encoding="utf-8") if status_path.exists() else ""
+    match = re.search(r"Latest worker run.*?push `([0-9a-fA-F]+)`", recorded)
+    recorded_sha = match.group(1) if match else ""
+    if latest.get("headSha", "") != head or recorded_sha.lower() != head[: len(recorded_sha)].lower() or not recorded_sha:
+        print(f"Stale CI evidence: HEAD={head[:7]}, latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
+        return 1
+    print(f"CI evidence is fresh at {head[:7]} (run {latest.get('databaseId')})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

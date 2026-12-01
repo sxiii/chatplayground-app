@@ -41,6 +41,11 @@ This document describes the core build, CI/CD, and application runtime functions
 - **Activation:** `git config core.hooksPath .githooks`.
 - **Test contract:** `PrePushHookTest` verifies the hook passes the changed file paths to both checks; the test uses a fake Git executable and does not contact a remote.
 
+### `scripts/check_ci_status_freshness.py` (CI Status Freshness Guard)
+- **Purpose:** Compares the HEAD SHA recorded in `.autonomy/ci_status.md` with the latest completed-successful `Build Android App` run on `main`, so autonomy notes cannot silently claim current worker evidence after the repository advances.
+- **Usage:** `python3 scripts/check_ci_status_freshness.py`; it uses `gh run list` and `git rev-parse HEAD`, returning non-zero when no green run exists or the recorded worker SHA differs from HEAD.
+- **Test contract:** `CiStatusFreshnessTest` covers matching, stale, and missing-green-run cases with injected command results; it does not contact GitHub.
+
 ### `scripts/check_changed_kotlin.py` (Pre-Push Changed-Kotlin Wrapper)
 - **Purpose:** Documented single-command entry point for vision item 249 / 274 (pre-push hook wrapper). Checks only the `.kt` files changed against HEAD (or a supplied base ref such as `origin/main`), failing fast on any Kotlin style violation so formatting regressions are caught locally in ~1s instead of after a multi-minute GitHub worker round-trip.
 - **Usage:** `python3 scripts/check_changed_kotlin.py` (changed vs HEAD) or `python3 scripts/check_changed_kotlin.py origin/main` (changed vs a base ref).

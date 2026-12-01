@@ -365,7 +365,10 @@ while keeping the main content in a WebView.
 
 294. **[LOW] Wire `scripts/check_changed_kotlin.py` into CI before Gradle**: Run the style guard only on touched Kotlin files as a pre-Gradle step so violations fail in seconds rather than after a multi-minute worker build.
 295. **[LOW] Exporter heading-link compatibility**: Add a regression test and parser support for Markdown-linked `## [Title](#anchor)` headings so the function index remains complete when docs use navigable headings.
-296. **[LOW] CI status freshness guard: Add a lightweight check that `.autonomy/ci_status.md` records the current latest successful `Build Android App` run after each worker build, preventing stale operational evidence.
+300. **[x] [MEDIUM] CI status freshness guard**: DONE 2026-12-01. Added `scripts/check_ci_status_freshness.py`, which compares the current HEAD, latest successful `Build Android App` run on `main`, and the SHA recorded in `.autonomy/ci_status.md`; it fails closed on stale or missing evidence. Added three self-tests covering fresh, stale, and no-green-run cases. Kept it as a scheduler/pre-push diagnostic rather than a worker step because the current push cannot be the latest completed run until its worker finishes.
+
+301. **[LOW] Add a documented post-push freshness verification command**: Run `python3 scripts/check_ci_status_freshness.py` after the worker completes and record the resulting run ID in `.autonomy/ci_status.md` / `.autonomy/last_run.md`.
+302. **[LOW] Add a focused test for malformed `.autonomy/ci_status.md`**: Ensure missing or unparsable worker SHA is reported distinctly from a stale SHA.
 
 297. **[HIGH] Fail-closed instrumentation compile gate: `.github/workflows/build.yml` currently appends `|| true` to `assembleAndroidTest`, so androidTest compilation failures are ignored despite the documented gate. Acceptance: a self-test rejects the masking suffix and the workflow runs the task without error suppression.
 

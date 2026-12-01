@@ -45,6 +45,7 @@ CI_CHECK_FUNCTION_INDEX_COVERAGE = REPO_ROOT / "ci_check_function_index_coverage
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
+CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
 CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
 BUILD_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "build.yml"
 
@@ -522,6 +523,60 @@ class PrePushHookTest(unittest.TestCase):
             self.assertEqual(log.read_text(encoding="utf-8"), f"diff --check -- {good}")
 
 
+class CiStatusFreshnessTest(unittest.TestCase):
+    """The CI status note must match the latest green worker at repository HEAD."""
+
+    def _run(self, root: Path, runs: list[dict], head: str) -> int:
+        import json
+
+        mod = _load_status_freshness_module()
+
+        def runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        return mod.main(root=root, runner=runner)
+
+    def _files(self, root: Path, sha: str) -> None:
+        autonomy = root / ".autonomy"
+        autonomy.mkdir()
+        (autonomy / "ci_status.md").write_text(
+            f"- **Latest worker run**: `123` (push `{sha[:7]}`) — **success**\n",
+            encoding="utf-8",
+        )
+
+    def test_passes_when_recorded_sha_matches_latest_green_head(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sha = "a" * 40
+            self._files(root, sha)
+            self.assertEqual(
+                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": sha, "status": "completed", "conclusion": "success"}], sha),
+                0,
+            )
+
+    def test_fails_when_recorded_sha_is_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = "b" * 40
+            self._files(root, "a" * 40)
+            self.assertNotEqual(
+                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                0,
+            )
+
+    def test_fails_when_no_green_run_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = "c" * 40
+            self._files(root, head)
+            self.assertNotEqual(
+                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "failure"}], head),
+                0,
+            )
+
+
 class RecordLatestGreenRunTest(unittest.TestCase):
     """``scripts/record_latest_green_run.py`` must record the latest green main run.
 
@@ -611,6 +666,18 @@ class RecordLatestGreenRunTest(unittest.TestCase):
                 root=tmp_path,
             )
         self.assertNotEqual(rc, 0)
+
+
+def _load_status_freshness_module():
+    """Load the CI status freshness guard by path for isolated self-tests."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "check_ci_status_freshness", CI_CHECK_STATUS_FRESHNESS
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _load_record_module():
