@@ -1029,6 +1029,22 @@ class FunctionIndexExportGuardTest(unittest.TestCase):
             self.assertIn('section_title: "Runtime Functions"', content)
             self.assertNotIn("#runtime-functions", content)
 
+    def test_captures_markdown_linked_function_heading(self) -> None:
+        script = REPO_ROOT / "scripts" / "export_function_index.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            docs_dir = tmp_path / "docs"
+            docs_dir.mkdir()
+            (docs_dir / "FUNCTIONS.md").write_text(
+                "# Functions\n## 3. Application Runtime Functions\n### [`foo()`](#foo-func)\n",
+                encoding="utf-8",
+            )
+            result = run_guard(script, tmp_path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            content = (docs_dir / "function_index.yaml").read_text(encoding="utf-8")
+            self.assertIn("name: foo", content)
+            self.assertNotIn("#foo-func", content)
+
 
 class FunctionIndexCoverageGuardTest(unittest.TestCase):
     """`ci_check_function_index_coverage.py` must fail when code has public

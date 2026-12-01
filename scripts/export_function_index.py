@@ -23,8 +23,11 @@ DEFAULT_SRC = Path("docs/FUNCTIONS.md")
 DEFAULT_OUT = Path("docs/function_index.yaml")
 
 # Matches ### `funcname(args)` or ### Function Name headings, tolerating
-# trailing descriptive text such as `foo.py` (coverage guard).
-HEADING_RE = re.compile(r"^###\s*(?:`(?P<sig>[^`]+)`[^`]*$|(?P<name>[^`]+))\s*$")
+# trailing descriptive text such as `foo.py` (coverage guard) and an optional
+# trailing markdown link `[label](#anchor)` (e.g. `### [`foo()`](#foo-func)`).
+HEADING_RE = re.compile(
+    r"^###\s*\[?`(?P<sig>[^`]+)`\]?[^`]*$|^###\s*(?P<name>[^`]+)\s*$"
+)
 # Matches `- **`funcname(args)`**: description` list items.
 LIST_RE = re.compile(
     r"^\s*-\s*\*\*(?:`(?P<sig>[^`]+)`|(?P<name>[^*]+?))\*\*:\s*(?P<desc>.+)$"
