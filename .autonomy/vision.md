@@ -617,3 +617,9 @@ while keeping the main content in a WebView.
 289. **[LOW] Guard shrink-only allowlists against duplicate entries**: `ci_public_api_docs_allowlist.txt` carried 9 duplicated function names (putString, getString, remove, contains, clear, shouldIntercept, toggle, applyTo, configure), contradicting its shrink-only invariant. Added `AllowlistNoDuplicatesTest` in `scripts/test_ci_checks.py` covering all three shrink-only allowlists (public API docs, function index coverage, coverage). RED: test failed before dedupe; GREEN after dedupe. All 67 self-tests pass; all CI guards green on the committed tree.
 
 290. **[LOW] Regression-test every shrink-only allowlist in CI**: the duplicate-entries defect was invisible to existing CI because no guard asserted allowlist internal consistency. Add a lightweight CI step running `python3 scripts/test_ci_checks.py AllowlistNoDuplicatesTest` (or the full self-test suite already wired as "Verify CI Checks Reject Bad Input") so regressions in allowlist data quality fail fast before the GitHub worker build.
+
+## Next Improvement Suggestions (2026-12-01, current cycle)
+
+307. **[x] [LOW] Preserve full SHA in CI evidence writer**: DONE. `record_latest_green_run.py` now writes the full 40-character worker SHA to `.autonomy/ci_status.md` and `.autonomy/last_run.md`, matching the freshness guard's fail-closed evidence contract. Added a regression test proving full-SHA output.
+308. **[LOW] Add a machine-readable CI evidence record**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside the Markdown status, then validate both representations.
+309. **[LOW] Add freshness-guard coverage for a full-length non-hex SHA**: Pin rejection of a 40-character string containing invalid characters, complementing the truncated-SHA regression.

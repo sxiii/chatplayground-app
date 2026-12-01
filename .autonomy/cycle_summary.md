@@ -1,4 +1,29 @@
-# Cycle Summary (2026-11-30, cycle N+5 — CI dependency caching/retry resilience, item 285)
+# Cycle Summary (2026-12-01 — full SHA CI evidence writer, item 307)
+
+## Status
+IMPLEMENTED — CI evidence reports now preserve the complete worker commit SHA, allowing the fail-closed freshness guard to validate current evidence.
+
+## Baseline
+- GitHub Status API: **All Systems Operational**.
+- Latest verified worker `46566541774` for `fb57d3c`: **success**.
+- Previous recorder output used a 7-character SHA, which the freshness guard correctly rejected.
+
+## Changes
+1. Documented the full-SHA contract in `docs/FUNCTIONS.md` before implementation.
+2. Added `RecordLatestGreenRunTest.test_records_full_worker_sha_for_freshness_validation`; RED confirmed abbreviated output was insufficient.
+3. Updated `scripts/record_latest_green_run.py` to write full SHAs in both autonomy reports.
+4. Added follow-up suggestions 307–309 to `.autonomy/vision.md`.
+
+## Verification
+- `python3 scripts/test_ci_checks.py`: **77 passed**.
+- Kotlin style guard: **83 files passed**.
+- Function-index, KDoc, public-API, and coverage guards: **passed**.
+- `git diff --check`: **passed**.
+- Gradle not run locally; GitHub worker is the compile/test authority.
+
+## Next Actions
+- Commit and push to `main`, verify the new worker, then record its full SHA and run the freshness guard.
+- Consider item 308 (JSON evidence record), item 309 (non-hex SHA test), and item 297 if the instrumentation mask remains.
 
 ## Status
 DELIVERED — vision item 285 implemented: added `continue-on-error: true` and broader fallback `restore-keys` (`${{ runner.os }}-`) to both cache steps in `.github/workflows/build.yml` so transient cache errors or misses degrade gracefully instead of hard-failing.

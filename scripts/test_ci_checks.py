@@ -618,6 +618,9 @@ class CiStatusFreshnessTest(unittest.TestCase):
 class RecordLatestGreenRunTest(unittest.TestCase):
     """``scripts/record_latest_green_run.py`` must record the latest green main run.
 
+    The evidence writer must preserve the full commit SHA because the freshness
+    guard rejects abbreviated evidence.
+
     The latest green run (completed + success on branch main) is identified via
     `gh run list`, cross-checked against the local `git rev-parse HEAD`, then
     written into `.autonomy/ci_status.md` and `.autonomy/last_run.md` so each
@@ -671,6 +674,26 @@ class RecordLatestGreenRunTest(unittest.TestCase):
             self.assertIn("46256167622", last_run)
             self.assertIn("2572eff", last_run)
             self.assertNotIn("46236975573", status)
+
+    def test_records_full_worker_sha_for_freshness_validation(self) -> None:
+        sha = "f" * 40
+        run = {
+            "databaseId": 99,
+            "headBranch": "main",
+            "headSha": sha,
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-01T03:00:00Z",
+            "url": "https://example.com/runs/99",
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mod = _load_record_module()
+            rc = mod.main(["--gh-json", self._make_gh_json([run])], root=root)
+            self.assertEqual(rc, 0)
+            status = (root / ".autonomy" / "ci_status.md").read_text(encoding="utf-8")
+            self.assertIn(f"push `{sha}`", status)
 
     def test_fails_when_no_green_run_exists(self) -> None:
         all_failures = [
