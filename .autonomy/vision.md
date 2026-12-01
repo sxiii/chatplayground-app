@@ -625,3 +625,5 @@ while keeping the main content in a WebView.
 - 309. **[x] [LOW] Add freshness-guard coverage for a full-length non-hex SHA value**: DONE.
 - 310. **[x] [LOW] Add a structured CI evidence sidecar**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside Markdown status, then validate both representations without weakening the existing fail-closed guard.
 - 311. **[x] [LOW] Add freshness evidence timestamp validation**: Require the structured evidence timestamp to be parseable UTC and reject future-dated or malformed records before reporting CI status as current.
+- 312. **[LOW] Add automated check for dangling markdown links across documentation files**.
+- 313. **[LOW] Add pre-push hook validation of function index coverage**.
