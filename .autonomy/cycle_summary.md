@@ -63,4 +63,7 @@ IMPLEMENTED — Markdown-linked `## [Title](#anchor)` headings are now parsed by
 - Documented the contract in `docs/FUNCTIONS.md` before implementation.
 - TDD: the new scope test first failed because the hook invoked unscoped `git diff --check`; it passed after the hook fix.
 - Verification: `PrePushHookTest` 4 passed; full `scripts/test_ci_checks.py` 71 passed; Kotlin style, `git diff --check` passed. Gradle was not run locally.
-- Next: verify the pushed worker run, then address item 300 if green.
+### Worker Repair (2026-12-01 — function index freshness)
+- Worker `46553502425` for `a183bb8` failed at `Verify Function Index Structure & Freshness` because `docs/function_index.yaml` was stale after the documentation change.
+- Regenerated the index locally; `ci_check_function_index.py` passes with 69 functions.
+- Replacement push is required before this cycle is complete.

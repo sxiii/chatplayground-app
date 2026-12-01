@@ -27,5 +27,6 @@
 - Implemented vision item 299: `.githooks/pre-push` now scopes `git diff --check -- <changed Kotlin files>` to the exact files passed to the Kotlin style guard.
 - Documented the contract in `docs/FUNCTIONS.md` before implementation.
 - TDD: the new scope test first failed because the hook invoked unscoped `git diff --check`; it passed after the hook fix.
-- Verification: `PrePushHookTest` 4 passed; full `scripts/test_ci_checks.py` 71 passed; Kotlin style, `git diff --check` passed. Gradle was not run locally.
-- Next: verify the pushed worker run, then address item 300 if green.
+- Verification: `PrePushHookTest` 4 passed; full `scripts/test_ci_checks.py` 71 passed; Kotlin style, `git diff --check` passed. Gradle not run locally.
+- Worker repair: run `46553502425` for `a183bb8` failed at function-index freshness because `docs/function_index.yaml` was stale after the documentation change. Regenerated it locally; `ci_check_function_index.py` passes with 69 functions.
+- Next: commit and push the regenerated index, then verify the replacement worker.
