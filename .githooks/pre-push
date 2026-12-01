@@ -38,13 +38,10 @@ def collect_changed_kt_files(argv: list[str]) -> list[str]:
     return [f for f in files if f.endswith(".kt")]
 
 
-def run_git_diff_check(root: Path) -> bool:
-    """Run ``git diff --check`` to block trailing whitespace / tab indentation.
-
-    Returns True when clean, False when the check found violations.
-    """
+def run_git_diff_check(root: Path, files: list[str]) -> bool:
+    """Run ``git diff --check`` on the same files as the style check."""
     result = subprocess.run(
-        ["git", "diff", "--check"],
+        ["git", "diff", "--check", "--", *files],
         cwd=str(root),
         capture_output=True,
         text=True,
@@ -83,7 +80,7 @@ def main(argv: list[str]) -> int:
 
     # Block pushes that introduce trailing whitespace or tab indentation so
     # these surface locally before the worker round-trip.
-    if not run_git_diff_check(ROOT):
+    if not run_git_diff_check(ROOT, files):
         print(
             "pre-push hook: git diff --check found trailing whitespace or "
             "tab indentation — push blocked.",

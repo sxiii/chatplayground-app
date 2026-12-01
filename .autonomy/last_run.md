@@ -23,10 +23,9 @@
 - Verification: 70 CI self-tests passed; coverage, function-index freshness/coverage, public API docs, KDoc links, Kotlin style, and `git diff --check` passed. Gradle was not run locally.
 - Next: push directly to `main` and verify the GitHub worker; inspect diagnostics first if it fails. Item 298 remains open.
 
-## Current Cycle Outcome (2026-12-01 — coverage allowlist regression review)
-- GitHub status: **All Systems Operational**.
-- Worker run `46544827584` for `b146e5a` completed **successfully**; instrumentation assembly is now fail-closed and the full worker pipeline is green.
-- Reviewed vision item 298 against the actual guard and tests. No production change was needed: `CoverageGuardTest.test_passes_when_allowlisted` already proves an uncovered file passes only with its exact filename in `ci_coverage_allowlist.txt`, while `test_fails_when_production_file_is_uncovered` proves the default remains fail-closed.
-- Documented the guard contract in `docs/FUNCTIONS.md` before recording completion, marked item 298 done, and added ranked follow-ups 299–300.
-- Local checks: `scripts/test_ci_checks.py` — 70 passed; coverage/function-index/KDoc/public-API guards passed; Kotlin style passed on 83 files; `git diff --check` passed. Gradle was not run locally.
-- Next: commit and push this documentation/status update, then verify its worker run; investigate diagnostics first if it fails.
+## Current Cycle Outcome (2026-12-01 — pre-push guard parity)
+- Implemented vision item 299: `.githooks/pre-push` now scopes `git diff --check -- <changed Kotlin files>` to the exact files passed to the Kotlin style guard.
+- Documented the contract in `docs/FUNCTIONS.md` before implementation.
+- TDD: the new scope test first failed because the hook invoked unscoped `git diff --check`; it passed after the hook fix.
+- Verification: `PrePushHookTest` 4 passed; full `scripts/test_ci_checks.py` 71 passed; Kotlin style, `git diff --check` passed. Gradle was not run locally.
+- Next: verify the pushed worker run, then address item 300 if green.

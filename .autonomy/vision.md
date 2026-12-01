@@ -373,9 +373,29 @@ while keeping the main content in a WebView.
 
 ## Next Improvement Suggestions (2026-12-01, current cycle)
 
-299. **[LOW] Pre-push workflow guard parity**: Add a focused self-test or documented command verifying the pre-push hook's `git diff --check` covers the same changed-file scope as the Kotlin style check, without requiring a real remote push.
-
 300. **[MEDIUM] CI status freshness guard**: Add a lightweight check that `.autonomy/ci_status.md` records the current successful `Build Android App` run at HEAD after each worker build, failing or clearly reporting stale operational evidence.
+
+## Last Run (2026-12-01 — pre-push guard parity, item 299)
+
+### Baseline
+- GitHub status: All Systems Operational.
+- Latest worker `46549138361` for `368093f` completed successfully; working tree was clean before this cycle.
+
+### What Changed
+- Scoped the pre-push hook's `git diff --check` to the same changed Kotlin files already sent to `check_kotlin_style.py`.
+- Added a regression test using a fake Git executable; documented the contract in `docs/FUNCTIONS.md`.
+
+### Verification
+- RED: the new test failed because the hook ran unscoped `git diff --check`.
+- GREEN: `PrePushHookTest` passed (4 tests).
+- `scripts/test_ci_checks.py`: 71 tests passed.
+- `scripts/check_kotlin_style.py`: 83 files passed.
+- `git diff --check`: passed.
+- Gradle not run locally; GitHub worker is the compile/test authority.
+
+### Next Actions
+- Commit and push this cycle, then verify the resulting worker run. If green, address item 300 CI status freshness.
+
 
 ## Last Run (2026-11-28, run 23 — Site Data dialog Robolectric shadow fix)
 

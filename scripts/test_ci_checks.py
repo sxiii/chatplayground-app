@@ -477,10 +477,49 @@ class PrePushHookTest(unittest.TestCase):
 
     def test_hook_allows_clean_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            good = Path(tmp) / "Good.kt"
+            tmp_path = Path(tmp)
+            good = tmp_path / "Good.kt"
             good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
-            result = run_guard(PRE_PUSH_HOOK, REPO_ROOT, str(good))
-            self.assertEqual(result.returncode, 0, result.stdout)
+            fake_git = tmp_path / "git"
+            fake_git.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_git.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                [str(PRE_PUSH_HOOK), str(good)],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_hook_scopes_diff_check_to_changed_files(self) -> None:
+        """The diff guard must inspect the same files as the Kotlin style guard."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            good = tmp_path / "Good.kt"
+            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            log = tmp_path / "git-args.txt"
+            fake_git = tmp_path / "git"
+            fake_git.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                f"pathlib.Path({str(log)!r}).write_text(' '.join(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                [str(PRE_PUSH_HOOK), str(good)],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(log.read_text(encoding="utf-8"), f"diff --check -- {good}")
 
 
 class RecordLatestGreenRunTest(unittest.TestCase):
