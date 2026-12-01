@@ -21,9 +21,13 @@ DELIVERED — vision item 285 implemented: added `continue-on-error: true` and b
 - `git diff --check` — **PASSED**.
 - Gradle/JVM tests not run locally per project policy; GitHub worker is the compile/test authority. Worker result verified via `gh run list` before starting (green baseline).
 
-## Next Actions
-- Push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`. CI will auto-record the new green run into `.autonomy/ci_status.md` and `.autonomy/last_run.md`.
-- Open: item 286 (immersive mode toggle seam-first).
+## Current Cycle Outcome (2026-12-01 — coverage allowlist regression review)
+- GitHub status: **All Systems Operational**.
+- Worker run `46544827584` for `b146e5a` completed **successfully**; instrumentation assembly is now fail-closed and the full worker pipeline is green.
+- Reviewed vision item 298 against the actual guard and tests. No production change was needed: `CoverageGuardTest.test_passes_when_allowlisted` already proves an uncovered file passes only with its exact filename in `ci_coverage_allowlist.txt`, while `test_fails_when_production_file_is_uncovered` proves the default remains fail-closed.
+- Documented the guard contract in `docs/FUNCTIONS.md` before recording completion, marked item 298 done, and added ranked follow-ups 299–300.
+- Local checks: `scripts/test_ci_checks.py` — 70 passed; coverage/function-index/KDoc/public-API guards passed; Kotlin style passed on 83 files; `git diff --check` passed. Gradle was not run locally.
+- Next: verify the pushed documentation/status commit's worker run; investigate diagnostics first if it fails. Open work is item 299 (pre-push guard parity) and item 300 (CI status freshness).
 
 # Cycle Summary (2026-12-01 — exporter heading-link compatibility, item 295)
 

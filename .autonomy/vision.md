@@ -369,7 +369,13 @@ while keeping the main content in a WebView.
 
 297. **[HIGH] Fail-closed instrumentation compile gate: `.github/workflows/build.yml` currently appends `|| true` to `assembleAndroidTest`, so androidTest compilation failures are ignored despite the documented gate. Acceptance: a self-test rejects the masking suffix and the workflow runs the task without error suppression.
 
-298. **[LOW] Coverage guard allowlist regression test: keep an explicit self-test proving an uncovered Android-only production file passes only when its exact filename is allowlisted; remove the task if equivalent coverage already exists.
+298. **[x] [LOW] Coverage guard allowlist regression test**: DONE 2026-12-01. `CoverageGuardTest.test_passes_when_allowlisted` already proves an uncovered production file passes only when its exact filename (`AndroidOnly.kt`) is allowlisted; the adjacent uncovered-file test proves missing coverage still fails. The contract is now documented in `docs/FUNCTIONS.md` §12, so no duplicate test was added.
+
+## Next Improvement Suggestions (2026-12-01, current cycle)
+
+299. **[LOW] Pre-push workflow guard parity**: Add a focused self-test or documented command verifying the pre-push hook's `git diff --check` covers the same changed-file scope as the Kotlin style check, without requiring a real remote push.
+
+300. **[MEDIUM] CI status freshness guard**: Add a lightweight check that `.autonomy/ci_status.md` records the current successful `Build Android App` run at HEAD after each worker build, failing or clearly reporting stale operational evidence.
 
 ## Last Run (2026-11-28, run 23 — Site Data dialog Robolectric shadow fix)
 

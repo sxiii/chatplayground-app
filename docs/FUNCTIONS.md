@@ -191,7 +191,13 @@ cleared. This is a constants-only utility and has no runtime side effects.
 - **Usage:** `python3 ci_check_function_index_coverage.py [--main app/src/main/java] [--index docs/function_index.yaml] [--allowlist ci_function_index_coverage_allowlist.txt]`.
 - **Self-test:** `scripts/test_ci_checks.py::FunctionIndexCoverageGuardTest` covers the missing-function failure, the allowlist escape, the fully-documented pass, and that `open`/`abstract` functions are still checked.
 
-## 12. KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)
+## 12. Coverage Guard (`ci_check_coverage.py`)
+- **Purpose:** Verify every Kotlin production file under `app/src/main/java` has a matching unit/instrumentation test file, unless the exact filename is listed in `ci_coverage_allowlist.txt`.
+- **Allowlist contract:** The allowlist is reserved for Android-only production components that cannot be meaningfully exercised by the JVM test source set. A test must prove that an exact allowlist entry suppresses only that uncovered file; broad or substring-based bypasses are not acceptable.
+- **Usage:** `python3 ci_check_coverage.py`.
+- **Self-test:** `scripts/test_ci_checks.py::CoverageGuardTest` covers uncovered-file rejection, matching-test acceptance, and the exact-filename allowlist bypass.
+
+## 13. KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)
 
 ### Purpose
 Every KDoc `[Symbol]` reference in `app/src/main/java/**/*.kt` must resolve to a real
