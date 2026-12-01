@@ -369,8 +369,10 @@ while keeping the main content in a WebView.
 
 301. **[LOW] Add a documented post-push freshness verification command**: Run `python3 scripts/check_ci_status_freshness.py` after the worker completes and record the resulting run ID in `.autonomy/ci_status.md` / `.autonomy/last_run.md`.
 302. **[x] [LOW] Focused test for malformed `.autonomy/ci_status.md`**: DONE 2026-12-01. Added `CiStatusFreshnessTest.test_fails_with_distinct_message_when_recorded_sha_is_malformed`; the guard now reports missing or malformed worker SHA separately from a valid but stale SHA.
-303. **[MEDIUM] CI freshness guard should validate full SHA format**: Require a 40-character hexadecimal worker SHA in recorded autonomy evidence and add a regression test for truncated values, preventing prefix-only evidence from being accepted.
+303. **[x] [MEDIUM] CI freshness guard should validate full SHA format**: DONE 2026-12-01. The guard now requires a 40-character hexadecimal worker SHA and rejects truncated evidence; `CiStatusFreshnessTest.test_fails_when_recorded_sha_is_truncated` covers the regression.
 304. **[LOW] Add a machine-readable CI evidence record**: Emit the latest worker ID, SHA, conclusion, and timestamp as JSON alongside `.autonomy/ci_status.md`, then validate both representations to reduce Markdown parsing ambiguity.
+305. **[LOW] Add freshness-guard coverage for non-hex full-length SHA values**: Pin rejection of a 40-character string containing invalid characters, ensuring format validation cannot be weakened to length-only checks.
+306. **[LOW] Add a CI evidence schema validator**: Validate required fields and timestamp format in the planned machine-readable record before it can be used for cycle reporting.
 
 297. **[HIGH] Fail-closed instrumentation compile gate: `.github/workflows/build.yml` currently appends `|| true` to `assembleAndroidTest`, so androidTest compilation failures are ignored despite the documented gate. Acceptance: a self-test rejects the masking suffix and the workflow runs the task without error suppression.
 

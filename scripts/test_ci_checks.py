@@ -542,7 +542,7 @@ class CiStatusFreshnessTest(unittest.TestCase):
         autonomy = root / ".autonomy"
         autonomy.mkdir()
         (autonomy / "ci_status.md").write_text(
-            f"- **Latest worker run**: `123` (push `{sha[:7]}`) — **success**\n",
+            f"- **Latest worker run**: `123` (push `{sha}`) — **success**\n",
             encoding="utf-8",
         )
 
@@ -561,6 +561,16 @@ class CiStatusFreshnessTest(unittest.TestCase):
             root = Path(tmp)
             head = "b" * 40
             self._files(root, "a" * 40)
+            self.assertNotEqual(
+                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                0,
+            )
+
+    def test_fails_when_recorded_sha_is_truncated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = "b" * 40
+            self._files(root, head[:7])
             self.assertNotEqual(
                 self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
                 0,
