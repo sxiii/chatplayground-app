@@ -433,52 +433,52 @@ functions:
     description: ""
     source: heading
     line: 186
-  - section: 12
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Purpose
     signature: ""
     description: ""
     source: heading
-    line: 196
-  - section: 12
+    line: 202
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Scope
     signature: ""
     description: ""
     source: heading
-    line: 203
-  - section: 12
+    line: 209
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Behavior
     signature: ""
     description: ""
     source: heading
-    line: 214
-  - section: 12
+    line: 220
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Usage
     signature: ""
     description: ""
     source: heading
-    line: 218
-  - section: 12
+    line: 224
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Ratchet
     signature: ""
     description: ""
     source: heading
-    line: 223
-  - section: 12
+    line: 229
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "Self-test"
     signature: ""
     description: ""
     source: heading
-    line: 227
-  - section: 12
+    line: 233
+  - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "CI position"
     signature: ""
     description: ""
     source: heading
-    line: 232
+    line: 238
