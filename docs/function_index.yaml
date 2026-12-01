@@ -4,7 +4,7 @@
 
 format: function_index_v1
 source: docs/FUNCTIONS.md
-count: 70
+count: 69
 functions:
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
@@ -449,50 +449,43 @@ functions:
     line: 197
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
-    name: Purpose
-    signature: ""
-    description: ""
-    source: heading
-    line: 213
-  - section: 13
-    section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Scope
     signature: ""
     description: ""
     source: heading
-    line: 220
+    line: 223
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Behavior
     signature: ""
     description: ""
     source: heading
-    line: 231
+    line: 234
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Usage
     signature: ""
     description: ""
     source: heading
-    line: 235
+    line: 238
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Ratchet
     signature: ""
     description: ""
     source: heading
-    line: 240
+    line: 243
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "Self-test"
     signature: ""
     description: ""
     source: heading
-    line: 244
+    line: 247
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "CI position"
     signature: ""
     description: ""
     source: heading
-    line: 249
+    line: 252
