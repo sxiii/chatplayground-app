@@ -20,6 +20,17 @@ from pathlib import Path
 # Matches markdown inline links: [text](target)
 LINK_RE = re.compile(r'\[([^\]]+)\]\(([^)]+)\)')
 
+# Matches inline code spans (`code`) and fenced code blocks (```...```) so their
+# contents are not mistaken for links.
+CODE_SPAN_RE = re.compile(r'`[^`]*`')
+FENCED_BLOCK_RE = re.compile(r'```[\s\S]*?```')
+
+def strip_code_segments(content: str) -> str:
+    """Remove fenced code blocks and inline code spans so their contents are not scanned."""
+    content = FENCED_BLOCK_RE.sub('', content)
+    content = CODE_SPAN_RE.sub('', content)
+    return content
+
 def check_dangling_links(root: Path) -> list[str]:
     errors: list[str] = []
     md_files = [
@@ -30,6 +41,7 @@ def check_dangling_links(root: Path) -> list[str]:
 
     for md in md_files:
         content = md.read_text(encoding="utf-8", errors="ignore")
+        content = strip_code_segments(content)
         for match in LINK_RE.finditer(content):
             text, target = match.groups()
             target = target.strip()

@@ -1574,7 +1574,36 @@ class DanglingLinksGuardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._setup_files(root, {
-                "docs/guide.md": "See [GitHub](https://github.com/sxiii/chatplayground-app) and [API](https://api.example.com).\n",
+                "guide.md": "See [GitHub](https://github.com/sxiii/chatplayground-app) and [API](https://api.example.com).\n",
+            })
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_DANGLING_LINKS)],
+                cwd=root, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_ignores_links_inside_inline_code_spans(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_files(root, {
+                "guide.md": "Write `[text](target)` as an example; the real link is [Configuration](docs/config.md).\n",
+                "docs/config.md": "# Config\n",
+            })
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_DANGLING_LINKS)],
+                cwd=root, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_ignores_links_inside_fenced_code_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_files(root, {
+                "guide.md": (
+                    "```\nSee [Configuration](docs/missing.md) here — inside a fenced block.\n```\n"
+                    "But [Configuration](docs/config.md) must resolve.\n"
+                ),
+                "docs/config.md": "# Config\n",
             })
             result = subprocess.run(
                 ["python3", str(CI_CHECK_DANGLING_LINKS)],
