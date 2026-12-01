@@ -625,5 +625,5 @@ while keeping the main content in a WebView.
 - 309. **[x] [LOW] Add freshness-guard coverage for a full-length non-hex SHA value**: DONE.
 - 310. **[x] [LOW] Add a structured CI evidence sidecar**: Emit worker ID, full SHA, conclusion, and timestamp as JSON alongside Markdown status, then validate both representations without weakening the existing fail-closed guard.
 - 311. **[x] [LOW] Add freshness evidence timestamp validation**: Require the structured evidence timestamp to be parseable UTC and reject future-dated or malformed records before reporting CI status as current.
-- 312. **[LOW] Add automated check for dangling markdown links across documentation files**.
+- 312. **[x] [LOW] Add automated check for dangling markdown links across documentation files** — DONE 2026-12-01. Added `scripts/ci_check_dangling_links.py` (stdlib-only, scans CWD tree for `[text](target)` relative targets that don't exist; ignores http/https/mailto/fragment links), wired into `.github/workflows/build.yml` as "Verify No Dangling Markdown Links" after KDoc Links Resolve, covered by `DanglingLinksGuardTest` (3 cases: missing file fails, resolving links pass, external links ignored) in `scripts/test_ci_checks.py`. All 84 self-tests pass locally; guard returns OK on the committed tree.
 - 313. **[LOW] Add pre-push hook validation of function index coverage**.

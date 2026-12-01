@@ -47,6 +47,7 @@ CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
 CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
+CI_CHECK_DANGLING_LINKS = REPO_ROOT / "scripts" / "ci_check_dangling_links.py"
 BUILD_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "build.yml"
 
 
@@ -1533,6 +1534,53 @@ class Bar {
         )
         self.assertEqual(returncode, 0, stdout)
 
+
+class DanglingLinksGuardTest(unittest.TestCase):
+    """Dangling relative markdown links must not exist in the repo."""
+
+    def _setup_files(self, tmp: Path, files: dict[str, str]) -> Path:
+        root = Path(tmp)
+        for rel, content in files.items():
+            write_file(root, rel, content)
+        return root
+
+    def test_fails_when_markdown_links_to_missing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_files(root, {
+                "guide.md": "See [Configuration](docs/config.md) for details.\n",
+            })
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_DANGLING_LINKS)],
+                cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("config.md", result.stdout)
+
+    def test_passes_when_links_resolve(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_files(root, {
+                "guide.md": "See [Configuration](docs/config.md) for details.\n",
+                "docs/config.md": "# Config\n",
+            })
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_DANGLING_LINKS)],
+                cwd=root, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_ignores_external_links(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_files(root, {
+                "docs/guide.md": "See [GitHub](https://github.com/sxiii/chatplayground-app) and [API](https://api.example.com).\n",
+            })
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_DANGLING_LINKS)],
+                cwd=root, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
 
 class AllowlistNoDuplicatesTest(unittest.TestCase):
     """Shrink-only allowlists must not carry duplicate entries."""

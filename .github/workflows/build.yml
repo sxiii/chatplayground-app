@@ -128,6 +128,9 @@ jobs:
       - name: Verify KDoc Links Resolve
         run: python3 scripts/ci_check_kdoc_links.py
 
+      - name: Verify No Dangling Markdown Links
+        run: python3 scripts/ci_check_dangling_links.py
+
       - name: Record Latest Green Run into Autonomy Status Files
         env:
           GH_TOKEN: ${{ github.token }}
