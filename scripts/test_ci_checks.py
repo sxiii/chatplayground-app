@@ -576,6 +576,16 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 0,
             )
 
+    def test_fails_when_recorded_sha_contains_non_hex_character(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = "e" * 40
+            self._files(root, "e" * 39 + "g")
+            self.assertNotEqual(
+                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                0,
+            )
+
     def test_fails_when_no_green_run_exists(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
