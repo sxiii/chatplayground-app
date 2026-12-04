@@ -21,7 +21,13 @@ def _run(runner, args: list[str]) -> subprocess.CompletedProcess:
 
 
 def _latest_green(runs: list[dict]) -> dict | None:
-    green = [r for r in runs if r.get("headBranch") == "main" and r.get("status") == "completed" and r.get("conclusion") == "success"]
+    green = [
+        r
+        for r in runs
+        if r.get("headBranch") == "main"
+        and r.get("status") == "completed"
+        and r.get("conclusion") == "success"
+    ]
     return max(green, key=lambda r: r.get("createdAt") or "") if green else None
 
 
@@ -47,7 +53,11 @@ def main(*, root: Path | None = None, runner=None) -> int:
     match = re.search(r"Latest worker run.*?push `([0-9a-fA-F]+)`", recorded)
     recorded_sha = match.group(1) if match else ""
     if not recorded_sha or not re.fullmatch(r"[0-9a-fA-F]{40}", recorded_sha):
-        print("CI evidence missing or malformed: recorded worker SHA must be 40 hexadecimal characters", file=sys.stderr)
+        print(
+            "CI evidence missing or malformed: recorded worker SHA must be "
+            "40 hexadecimal characters",
+            file=sys.stderr,
+        )
         return 1
 
     # Validate machine-readable sidecar: must exist, be valid JSON, carry the
@@ -76,7 +86,12 @@ def main(*, root: Path | None = None, runner=None) -> int:
     # record_latest_green_run.py step just rewrote it to that run). Stale
     # evidence from an older commit fails closed here.
     if recorded_sha.lower() != latest.get("headSha", "").lower():
-        print(f"Stale CI evidence: latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
+        print(
+            f"Stale CI evidence: latest green="
+            f"{latest.get('headSha', '')[:7]}, "
+            f"recorded={recorded_sha or 'missing'}",
+            file=sys.stderr,
+        )
         return 1
     print(f"CI evidence is fresh at {head[:7]} (run {latest.get('databaseId')})")
     return 0

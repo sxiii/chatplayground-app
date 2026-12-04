@@ -88,7 +88,11 @@ def main(root: Path | None = None) -> int:
     error = validate(data)
     if error:
         return _fail(error)
-    print(f"CI evidence OK: run {data.get('workerId')} at {data.get('headSha')[:7]} ({data.get('conclusion')}, {data.get('timestamp')})")
+    print(
+        "CI evidence OK: run "
+        f"{data.get('workerId')} at {data.get('headSha')[:7]} "
+        f"({data.get('conclusion')}, {data.get('timestamp')})"
+    )
     return 0
 
 
