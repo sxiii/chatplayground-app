@@ -139,6 +139,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/record_latest_green_run.py
 
+      # Fail closed when the committed autonomy evidence does not record a
+      # successful Build Android App run at the current HEAD. This keeps stale
+      # .autonomy/ci_status.md from persisting across green builds (vision #315).
+      - name: Verify CI Status Freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_ci_status_freshness.py
+
       - name: Verify Dependencies
         run: |
           ./gradlew androidDependencies --stacktrace --console=plain

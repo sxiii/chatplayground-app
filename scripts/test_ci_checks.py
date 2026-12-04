@@ -435,6 +435,31 @@ class InstrumentationWorkflowGuardTest(unittest.TestCase):
         self.assertNotIn("|| true", step)
 
 
+class CiStatusFreshnessWorkflowTest(unittest.TestCase):
+    """The ``check_ci_status_freshness.py`` guard must run on the worker so
+    stale autonomy CI evidence fails the build instead of persisting across
+    green builds (vision #315).
+    """
+
+    def test_build_yml_runs_freshness_guard(self) -> None:
+        workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
+        # Find the step that runs the freshness guard.
+        start = workflow.index("name: Verify CI Status Freshness")
+        end = workflow.index("\n      - name:", start + 1)
+        step = workflow[start:end]
+        self.assertIn("python3 scripts/check_ci_status_freshness.py", step)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", step)
+
+    def test_freshness_guard_runs_after_evidence_record(self) -> None:
+        """The freshness check must run after the status files are recorded
+        for the current run, so a just-recorded green run is not flagged stale.
+        """
+        workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
+        record_idx = workflow.index("name: Record Latest Green Run into Autonomy Status Files")
+        fresh_idx = workflow.index("name: Verify CI Status Freshness")
+        self.assertLess(record_idx, fresh_idx)
+
+
 class CoverageGuardTest(unittest.TestCase):
     """``ci_check_coverage.py`` must ensure production files have tests."""
 
