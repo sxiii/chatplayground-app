@@ -30,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +47,7 @@ CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
+CI_CHECK_EVIDENCE = REPO_ROOT / "scripts" / "ci_check_evidence.py"
 CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
 CI_CHECK_DANGLING_LINKS = REPO_ROOT / "scripts" / "ci_check_dangling_links.py"
 BUILD_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "build.yml"
@@ -1626,6 +1628,98 @@ class DanglingLinksGuardTest(unittest.TestCase):
                 cwd=root, capture_output=True, text=True,
             )
         self.assertEqual(result.returncode, 0, result.stdout)
+
+class CiCheckEvidenceTest(unittest.TestCase):
+    """``ci_check_evidence.py`` must validate required fields and timestamp format."""
+
+    def _write(self, root: Path, rel: str, content: str) -> Path:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_fails_when_ci_status_json_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("ci_status.json", result.stdout)
+
+    def test_fails_when_ci_status_json_is_malformed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", "{not valid json")
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("JSON", result.stdout)
+
+    def test_fails_when_required_field_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s"}' % ("a" * 40))
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_worker_id_is_not_int(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": "not-an-int", "headSha": "%s", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_head_sha_is_not_full_hex(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "short", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}')
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_conclusion_is_invalid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "passing", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_timestamp_is_malformed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "success", "timestamp": "not-a-timestamp"}' % ("a" * 40))
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_evidence_is_valid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
+            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            result = subprocess.run(
+                ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("OK", result.stdout)
+
 
 class AllowlistNoDuplicatesTest(unittest.TestCase):
     """Shrink-only allowlists must not carry duplicate entries."""

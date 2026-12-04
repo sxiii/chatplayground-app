@@ -131,6 +131,9 @@ jobs:
       - name: Verify No Dangling Markdown Links
         run: python3 scripts/ci_check_dangling_links.py
 
+      - name: Verify CI Evidence Schema
+        run: python3 scripts/ci_check_evidence.py
+
       - name: Record Latest Green Run into Autonomy Status Files
         env:
           GH_TOKEN: ${{ github.token }}

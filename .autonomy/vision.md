@@ -372,7 +372,7 @@ while keeping the main content in a WebView.
 303. **[x] [MEDIUM] CI freshness guard should validate full SHA format**: DONE 2026-12-01. The guard now requires a 40-character hexadecimal worker SHA and rejects truncated evidence; `CiStatusFreshnessTest.test_fails_when_recorded_sha_is_truncated` covers the regression.
 304. **[LOW] Add a machine-readable CI evidence record**: Emit the latest worker ID, SHA, conclusion, and timestamp as JSON alongside `.autonomy/ci_status.md`, then validate both representations to reduce Markdown parsing ambiguity.
 305. **[LOW] Add freshness-guard coverage for non-hex full-length SHA values**: Pin rejection of a 40-character string containing invalid characters, ensuring format validation cannot be weakened to length-only checks.
-306. **[LOW] Add a CI evidence schema validator**: Validate required fields and timestamp format in the planned machine-readable record before it can be used for cycle reporting.
+306. **[LOW] Add a CI evidence schema validator**: DONE 2026-12-01. Validates required fields and timestamp format in the machine-readable record, ensuring the structured evidence matches the Markdown contract. Covered by `scripts/ci_check_evidence.py` and `scripts/test_ci_checks.py`; wired into `.github/workflows/build.yml` as \"Verify CI Evidence Schema\".
 
 297. **[HIGH] Fail-closed instrumentation compile gate: `.github/workflows/build.yml` currently appends `|| true` to `assembleAndroidTest`, so androidTest compilation failures are ignored despite the documented gate. Acceptance: a self-test rejects the masking suffix and the workflow runs the task without error suppression.
 
