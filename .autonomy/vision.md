@@ -641,3 +641,5 @@ while keeping the main content in a WebView.
 - 319. **[LOW] Add a "cycle summary template" to `.autonomy/`**: standardize headings (Status, Baseline, Task Chosen, What Changed, Verification, Next Actions) so each cron cycle produces comparable, grep-able records.
 
 - 320. **[LOW] Add integration test for `record_latest_green_run.py` end-to-end**: a test that records into a temp dir, then runs `check_ci_status_freshness.py` against it and asserts it passes — proving the writer and freshness guard stay aligned.
+- 321. **[LOW] Guard pre-push hook against being bypassed**: add a CI workflow step that runs `.githooks/pre-push` against `git diff --name-only HEAD~1..HEAD` (or the PR's changed files) so the hook's rules (autonomy co-change, Kotlin style) are enforced even when `core.hooksPath` isn't set locally.
+- 322. **[LOW] Document the autonomy evidence update order**: add a short section to `docs/FUNCTIONS.md` specifying the order — record latest green run → co-commit autonomy files → push → verify worker green at new HEAD — so the freshness guard never sees a window where pushed code isn't matched by recorded green evidence.
