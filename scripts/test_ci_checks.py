@@ -45,6 +45,7 @@ CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
 CI_CHECK_FUNCTION_INDEX_COVERAGE = REPO_ROOT / "ci_check_function_index_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
+CHECK_PYTHON_STYLE = REPO_ROOT / "scripts" / "check_python_style.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
 CI_CHECK_EVIDENCE = REPO_ROOT / "scripts" / "ci_check_evidence.py"
@@ -487,6 +488,39 @@ class CoverageGuardTest(unittest.TestCase):
             result = run_guard(CI_CHECK_COVERAGE, tmp_path)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+
+class PythonStyleGuardTest(unittest.TestCase):
+    def test_fails_on_syntax_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "scripts/bad.py", "if True\n    pass")
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SyntaxError", result.stdout + result.stderr)
+
+    def test_fails_on_trailing_whitespace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "scripts/bad.py", "x = 1 \n")
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("trailing whitespace", result.stdout + result.stderr)
+
+    def test_fails_on_line_too_long(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            long_line = "x = " + "1" * 120 + "\n"
+            write_file(tmp_path, "scripts/bad.py", long_line)
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("line too long", result.stdout + result.stderr)
+
+    def test_passes_on_clean_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "scripts/good.py", '"""Doc."""\nx = 1\n')
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 class PrePushHookTest(unittest.TestCase):
     """The ``.githooks/pre-push`` hook must block pushes that violate Kotlin style."""
