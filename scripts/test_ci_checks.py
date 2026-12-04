@@ -550,6 +550,42 @@ class PrePushHookTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(log.read_text(encoding="utf-8"), f"diff --check -- {good}")
 
+    def test_hook_blocks_push_when_only_one_autonomy_file_staged(self) -> None:
+        """A push touching ci_status.md without ci_status.json and last_run.md must be blocked."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("ci_status.md", "ci_status.json", "last_run.md"):
+                (root / name).write_text("# status\n", encoding="utf-8")
+            result = run_guard(PRE_PUSH_HOOK, root, str(root / "ci_status.md"))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("autonomy", (result.stdout + result.stderr).lower())
+
+    def test_hook_blocks_push_when_two_autonomy_files_staged(self) -> None:
+        """A push touching two of the three autonomy files must be blocked."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("ci_status.md", "ci_status.json"):
+                (root / name).write_text("# status\n", encoding="utf-8")
+            result = run_guard(PRE_PUSH_HOOK, root, str(root / "ci_status.md"), str(root / "ci_status.json"))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_hook_allows_push_when_all_three_autonomy_files_staged(self) -> None:
+        """A push touching all three autonomy files must be allowed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("ci_status.md", "ci_status.json", "last_run.md"):
+                (root / name).write_text("# status\n", encoding="utf-8")
+            result = run_guard(PRE_PUSH_HOOK, root, str(root / "ci_status.md"), str(root / "ci_status.json"), str(root / "last_run.md"))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_hook_allows_push_when_no_autonomy_files_staged(self) -> None:
+        """A push touching no autonomy files must be allowed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("# Readme\n", encoding="utf-8")
+            result = run_guard(PRE_PUSH_HOOK, root, str(root / "README.md"))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 class CiStatusFreshnessTest(unittest.TestCase):
     """The CI status note must match the latest green worker at repository HEAD."""

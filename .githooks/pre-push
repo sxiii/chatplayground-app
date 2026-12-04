@@ -24,9 +24,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHECK_KOTLIN_STYLE = ROOT / "scripts" / "check_kotlin_style.py"
 
+# Autonomy status files are written by a single `record_latest_green_run.py`
+# invocation and must always be committed together so they never drift out of
+# sync.
+AUTONOMY_STATUS_FILES = {"ci_status.md", "ci_status.json", "last_run.md"}
 
-def collect_changed_kt_files(argv: list[str]) -> list[str]:
-    """Return Kotlin file paths from argv (after a leading '--') or env var."""
+
+def collect_changed_files(argv: list[str]) -> list[str]:
+    """Return all changed file paths from argv (after a leading '--') or env var."""
     files: list[str] = []
     if argv:
         # Strip a leading '--' separator git pre-push may pass.
@@ -35,7 +40,12 @@ def collect_changed_kt_files(argv: list[str]) -> list[str]:
     else:
         env = os.environ.get("GIT_PUSH_HOOK_CHECK_FILES", "")
         files.extend(env.split()) if env else None
-    return [f for f in files if f.endswith(".kt")]
+    return files
+
+
+def collect_changed_kt_files(argv: list[str]) -> list[str]:
+    """Return Kotlin file paths from argv (after a leading '--') or env var."""
+    return [f for f in collect_changed_files(argv) if f.endswith(".kt")]
 
 
 def run_git_diff_check(root: Path, files: list[str]) -> bool:
@@ -54,8 +64,28 @@ def run_git_diff_check(root: Path, files: list[str]) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    files = collect_changed_kt_files(argv)
-    if not files:
+    files = collect_changed_files(argv)
+
+    # Autonomy status files must always be committed together so they never
+    # drift out of sync.
+    touched_autonomy = [f for f in files if Path(f).name in AUTONOMY_STATUS_FILES]
+    if touched_autonomy:
+        touched_basenames = {Path(f).name for f in touched_autonomy}
+        missing = AUTONOMY_STATUS_FILES - touched_basenames
+        if missing:
+            print(
+                "pre-push hook: autonomy status files must be committed together.\n"
+                f"  Touched: {sorted(touched_basenames)}\n"
+                f"  Missing: {sorted(missing)}\n"
+                "Run `python3 scripts/record_latest_green_run.py` to regenerate "
+                "ci_status.md, ci_status.json, and last_run.md from the latest "
+                "green worker run, then stage all three.",
+                file=sys.stderr,
+            )
+            return 1
+
+    kt_files = collect_changed_kt_files(argv)
+    if not kt_files:
         print("pre-push hook: no Kotlin files to check — allowing push")
         return 0
 

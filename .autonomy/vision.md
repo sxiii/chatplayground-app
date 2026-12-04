@@ -632,4 +632,12 @@ while keeping the main content in a WebView.
 ## Next Improvement Suggestions (2026-12-04, current cycle)
 
 - 315. **[x] [LOW] Wire `check_ci_status_freshness.py` into CI as a worker step**: DONE 2026-12-04. `build.yml` now runs `scripts/check_ci_status_freshness.py` after `record_latest_green_run.py` as a fail-closed step; committed `.autonomy/ci_status.md`/`ci_status.json` must match the latest green run on main (not HEAD, since a fresh push isn't green until the worker build succeeds). Verified end-to-end: run 47270911836 green at HEAD `96b4643`, and run 47269756218 previously failed on the old (too-strict) HEAD-equality check before the fix was applied.
-- 316. **[LOW] Add a `.githooks/pre-push` check that autonomy status files are committed together**: `ci_status.md`, `ci_status.json`, and `last_run.md` are written by a single `record_latest_green_run.py` invocation and should never drift out of sync. Acceptance: the hook blocks a push if any of the three files is modified without the others being staged.
+- 316. **[x] [LOW] Add a `.githooks/pre-push` check that autonomy status files are committed together**: DONE 2026-12-04. `.githooks/pre-push` now blocks a push when any of `ci_status.md`, `ci_status.json`, `last_run.md` is touched without all three being staged together, pointing the user at `scripts/record_latest_green_run.py` to regenerate them from the latest green worker run. Covered by `PrePushHookTest` (one-file blocked, two-files blocked, all-three allowed, none allowed) in `scripts/test_ci_checks.py`. All 102 self-tests pass locally; guard verified with RED→GREEN TDD cycle.
+
+- 317. **[LOW] Guard pre-push hook against being bypassed**: add a CI workflow step that runs `.githooks/pre-push` against `git diff --name-only HEAD~1..HEAD` (or the PR's changed files) so the hook's rules are enforced even when the local hook isn't installed (`core.hooksPath` not set).
+
+- 318. **[LOW] Add `.autonomy/ci_status.md` freshness check to pre-push hook**: when autonomy files ARE being pushed, verify the recorded worker SHA matches the latest green run before allowing, so a push can't commit stale CI evidence alongside fresh code.
+
+- 319. **[LOW] Add a "cycle summary template" to `.autonomy/`**: standardize headings (Status, Baseline, Task Chosen, What Changed, Verification, Next Actions) so each cron cycle produces comparable, grep-able records.
+
+- 320. **[LOW] Add integration test for `record_latest_green_run.py` end-to-end**: a test that records into a temp dir, then runs `check_ci_status_freshness.py` against it and asserts it passes — proving the writer and freshness guard stay aligned.
