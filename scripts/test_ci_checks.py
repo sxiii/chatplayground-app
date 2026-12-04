@@ -37,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
+PRE_COMMIT_HOOK = REPO_ROOT / ".githooks" / "pre-commit"
 
 CI_CHECK_TESTS = REPO_ROOT / "ci_check_tests.py"
 CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
@@ -522,6 +523,9 @@ class PythonStyleGuardTest(unittest.TestCase):
             result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
+PRE_COMMIT_HOOK = REPO_ROOT / ".githooks" / "pre-commit"
+
 class PrePushHookTest(unittest.TestCase):
     """The ``.githooks/pre-push`` hook must block pushes that violate Kotlin style."""
 
@@ -619,6 +623,49 @@ class PrePushHookTest(unittest.TestCase):
             (root / "README.md").write_text("# Readme\n", encoding="utf-8")
             result = run_guard(PRE_PUSH_HOOK, root, str(root / "README.md"))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class PreCommitHookTest(unittest.TestCase):
+    """The ``.githooks/pre-commit`` hook must block commits that violate Kotlin style."""
+
+    def test_hook_exists_and_is_executable(self) -> None:
+        self.assertTrue(PRE_COMMIT_HOOK.exists(), f"missing {PRE_COMMIT_HOOK}")
+        self.assertTrue(os.access(str(PRE_COMMIT_HOOK), os.X_OK), f"{PRE_COMMIT_HOOK} not executable")
+
+    def test_hook_blocks_commit_with_style_violation(self) -> None:
+        """A committed .kt file missing a final newline must cause exit non-zero."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "Bad.kt"
+            bad.write_text("class Bad\nclass Worse", encoding="utf-8")  # no final newline
+            result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(bad))
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("final-newline", result.stdout.lower())
+
+    def test_hook_allows_clean_files(self) -> None:
+        """A committed .kt file with valid style must cause exit zero."""
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "Good.kt"
+            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(good))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+def run_pre_commit_check(root: Path, kt_files: list[str]) -> bool:
+    """Run check_kotlin_style.py on the given Kotlin files."""
+    if not kt_files:
+        print("pre-commit hook: no Kotlin files to check — allowing commit")
+        return True
+    result = subprocess.run(
+        [sys.executable, str(CHECK_KOTLIN_STYLE), *kt_files],
+        capture_output=True,
+        text=True,
+        cwd=str(root),
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    return result.returncode == 0
 
 
 class CiStatusFreshnessTest(unittest.TestCase):

@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Pre-commit hook: run ``scripts/check_kotlin_style.py`` on staged Kotlin files,
+blocking the commit on any style violation.
+
+Mirrors ``.githooks/pre-push`` so style problems surface at commit time instead
+of after a push/worker round-trip.
+
+Usage: activate via ``git config core.hooksPath .githooks``.
+
+The hook reads the list of staged Kotlin files from its arguments (git
+pre-commit passes them as paths) or, when none are given, from the
+``GIT_COMMIT_HOOK_CHECK_FILES`` environment variable (used by the self-test in
+``scripts/test_ci_checks.py``).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECK_KOTLIN_STYLE = ROOT / "scripts" / "check_kotlin_style.py"
+
+
+def collect_changed_files(argv: list[str]) -> list[str]:
+    """Return file paths from argv or env var (no '--' prefix expected here)."""
+    files: list[str] = []
+    if argv:
+        files.extend(argv)
+    else:
+        env = os.environ.get("GIT_COMMIT_HOOK_CHECK_FILES", "")
+        files.extend(env.split()) if env else None
+    return files
+
+
+def collect_changed_kt_files(argv: list[str]) -> list[str]:
+    """Return Kotlin file paths from argv or env var."""
+    return [f for f in collect_changed_files(argv) if f.endswith(".kt")]
+
+
+def main(argv: list[str]) -> int:
+    kt_files = collect_changed_kt_files(argv)
+    if not kt_files:
+        print("pre-commit hook: no Kotlin files to check — allowing commit")
+        return 0
+
+    result = subprocess.run(
+        [sys.executable, str(CHECK_KOTLIN_STYLE), *kt_files],
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+
+    if result.returncode != 0:
+        print(
+            "pre-commit hook: Kotlin style violations found — commit blocked. "
+            "Run `python3 scripts/check_kotlin_style.py --fix` on the listed files.",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Block commits that introduce trailing whitespace or tab indentation.
+    # Files outside the repo (e.g. test fixtures in /tmp) cannot be checked
+    # with git diff; skip them instead of failing the whole commit.
+    repo_files = []
+    for f in kt_files:
+        try:
+            Path(f).resolve().relative_to(ROOT)
+            repo_files.append(f)
+        except ValueError:
+            continue
+    if repo_files:
+        result = subprocess.run(
+            ["git", "diff", "--cached", "--check", "--", *repo_files],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        if result.returncode != 0 and "outside repository" not in result.stderr:
+            print(
+                "pre-commit hook: git diff --cached --check found trailing "
+                "whitespace or tab indentation — commit blocked.",
+                file=sys.stderr,
+            )
+            return 1
+
+    print(f"pre-commit hook: {len(kt_files)} Kotlin file(s) clean — commit allowed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
