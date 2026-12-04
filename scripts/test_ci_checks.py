@@ -954,6 +954,119 @@ class RecordLatestGreenRunTest(unittest.TestCase):
             self.assertEqual(parsed.tzinfo, None)
 
 
+class RecordFreshnessAlignmentTest(unittest.TestCase):
+    """``record_latest_green_run.py`` and ``check_ci_status_freshness.py`` must stay aligned.
+
+    Evidence written by the record script into a temp directory must be accepted
+    by the freshness guard against the same temp root — proving writer and guard
+    cannot drift apart unnoticed (vision #320).
+    """
+
+    @staticmethod
+    def _make_gh_json(runs: list[dict]) -> str:
+        import json
+
+        return json.dumps(runs)
+
+    def test_written_evidence_passes_freshness_guard(self) -> None:
+        latest = {
+            "databaseId": 47314937492,
+            "headBranch": "main",
+            "headSha": "b0a514a0bf716dc315ab5b0c781a295d7867c2a9",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-04T10:20:12Z",
+            "url": "https://github.com/sxiii/chatplayground-app/actions/runs/47314937492",
+        }
+        older = dict(latest)
+        older.update(
+            databaseId=47304620466,
+            headSha="0000000000000000000000000000000000000000",
+            createdAt="2026-12-04T09:14:10Z",
+        )
+
+        def combined_runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(
+                    args=args, returncode=0, stdout=f"{latest['headSha']}\n", stderr=""
+                )
+            return subprocess.CompletedProcess(
+                args=args,
+                returncode=0,
+                stdout=self._make_gh_json([older, latest]),
+                stderr="",
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            record_mod = _load_record_module()
+            rc = record_mod.main(
+                ["--gh-json", self._make_gh_json([older, latest])],
+                gh_runner=combined_runner,
+                git_runner=combined_runner,
+                root=root,
+            )
+            self.assertEqual(rc, 0, "record_latest_green_run.py must write evidence")
+            self.assertTrue((root / ".autonomy" / "ci_status.md").exists())
+            self.assertTrue((root / ".autonomy" / "ci_status.json").exists())
+            self.assertTrue((root / ".autonomy" / "last_run.md").exists())
+
+            fresh_mod = _load_status_freshness_module()
+            fresh_rc = fresh_mod.main(root=root, runner=combined_runner)
+            self.assertEqual(fresh_rc, 0, "freshness guard must accept writer's evidence")
+
+    def test_freshness_guard_rejects_writer_evidence_after_worker_rolls_forward(self) -> None:
+        """When a newer green run exists, evidence from an older run fails closed."""
+        older_green = {
+            "databaseId": 47304434161,
+            "headBranch": "main",
+            "headSha": "c6efcd22632d7985488630b41e59f56cbefa6268",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-04T09:12:57Z",
+            "url": "https://github.com/sxiii/chatplayground-app/actions/runs/47304434161",
+        }
+        newer_green = dict(older_green)
+        newer_green.update(
+            databaseId=47314937492,
+            headSha="b0a514a0bf716dc315ab5b0c781a295d7867c2a9",
+            createdAt="2026-12-04T10:20:12Z",
+        )
+
+        def combined_runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(
+                    args=args,
+                    returncode=0,
+                    stdout=f"{older_green['headSha']}\n",
+                    stderr="",
+                )
+            return subprocess.CompletedProcess(
+                args=args,
+                returncode=0,
+                stdout=self._make_gh_json([older_green, newer_green]),
+                stderr="",
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            record_mod = _load_record_module()
+            # Record evidence for the *older* run only.
+            rc = record_mod.main(
+                ["--gh-json", self._make_gh_json([older_green])],
+                gh_runner=combined_runner,
+                git_runner=combined_runner,
+                root=root,
+            )
+            self.assertEqual(rc, 0)
+
+            fresh_mod = _load_status_freshness_module()
+            fresh_rc = fresh_mod.main(root=root, runner=combined_runner)
+            self.assertNotEqual(
+                fresh_rc, 0, "guard must fail when evidence records an older green run"
+            )
+
+
 def _load_status_freshness_module():
     """Load the CI status freshness guard by path for isolated self-tests."""
     import importlib.util
