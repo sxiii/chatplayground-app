@@ -628,3 +628,9 @@ while keeping the main content in a WebView.
 - 312. **[x] [LOW] Add automated check for dangling markdown links across documentation files** — DONE 2026-12-01. Added `scripts/ci_check_dangling_links.py` (stdlib-only, scans CWD tree for `[text](target)` relative targets that don't exist; ignores http/https/mailto/fragment links), wired into `.github/workflows/build.yml` as "Verify No Dangling Markdown Links" after KDoc Links Resolve, covered by `DanglingLinksGuardTest` (3 cases: missing file fails, resolving links pass, external links ignored) in `scripts/test_ci_checks.py`. All 84 self-tests pass locally; guard returns OK on the committed tree.
 - 313. **[LOW] Add pre-push hook validation of function index coverage**.
 - 314. **[LOW] Add automated check for dead entries in shrink-only allowlists** (functions in allowlists that no longer exist in codebase).
+
+## Next Improvement Suggestions (2026-12-04, current cycle)
+
+315. **[LOW] Wire `check_ci_status_freshness.py` into CI as a worker step**: The freshness guard exists as a scheduler/pre-push diagnostic but never runs on the GitHub worker, so stale `.autonomy/ci_status.md` evidence can persist across green builds undetected. Acceptance: a CI step that fails closed when `.autonomy/ci_status.md` does not record the latest successful `Build Android App` run at HEAD.
+
+316. **[LOW] Add a `.githooks/pre-push` check that autonomy status files are committed together**: `ci_status.md`, `ci_status.json`, and `last_run.md` are written by a single `record_latest_green_run.py` invocation and should never drift out of sync. Acceptance: the hook blocks a push if any of the three files is modified without the others being staged.
