@@ -72,8 +72,11 @@ def main(*, root: Path | None = None, runner=None) -> int:
         print("CI sidecar malformed: missing timestamp", file=sys.stderr)
         return 1
 
-    if latest.get("headSha", "") != head or recorded_sha.lower() != head[: len(recorded_sha)].lower():
-        print(f"Stale CI evidence: HEAD={head[:7]}, latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
+    # Committed evidence must match the latest *green* run on main (the
+    # record_latest_green_run.py step just rewrote it to that run). Stale
+    # evidence from an older commit fails closed here.
+    if recorded_sha.lower() != latest.get("headSha", "").lower():
+        print(f"Stale CI evidence: latest green={latest.get('headSha', '')[:7]}, recorded={recorded_sha or 'missing'}", file=sys.stderr)
         return 1
     print(f"CI evidence is fresh at {head[:7]} (run {latest.get('databaseId')})")
     return 0

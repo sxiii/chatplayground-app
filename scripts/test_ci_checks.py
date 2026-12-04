@@ -706,6 +706,39 @@ class CiStatusFreshnessTest(unittest.TestCase):
             )
             self.assertNotEqual(mod.main(root=root, runner=runner), 0)
 
+    def test_passes_when_head_not_yet_green_but_evidence_matches_latest_green(self) -> None:
+        """A fresh push has not turned green yet, so HEAD != latest green.
+
+        The committed evidence records the latest *green* run (written by the
+        record step earlier in the same job). This must pass — requiring the
+        latest green run to equal HEAD would fail every new commit (vision #315).
+        """
+        import json
+
+        head = "c" * 40          # current commit, not green yet
+        green_sha = "a" * 40     # latest completed+success run (previous commit)
+        runs = [{"databaseId": 123, "headBranch": "main", "headSha": green_sha, "status": "completed", "conclusion": "success"}]
+
+        def runner(args):
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{green_sha}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps({"workerId": 123, "headSha": green_sha, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            self.assertEqual(mod.main(root=root, runner=runner), 0)
+
     def test_passes_when_sidecar_matches_markdown(self) -> None:
         """The guard passes when the sidecar matches the Markdown and the worker is green at HEAD."""
         import json
