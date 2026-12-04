@@ -46,6 +46,7 @@ CI_CHECK_COVERAGE = REPO_ROOT / "ci_check_coverage.py"
 CI_CHECK_FUNCTION_INDEX_COVERAGE = REPO_ROOT / "ci_check_function_index_coverage.py"
 CHECK_KOTLIN_STYLE = REPO_ROOT / "scripts" / "check_kotlin_style.py"
 CHECK_CHANGED_KOTLIN = REPO_ROOT / "scripts" / "check_changed_kotlin.py"
+CHECK_CHANGED_PYTHON = REPO_ROOT / "scripts" / "check_changed_python.py"
 CHECK_PYTHON_STYLE = REPO_ROOT / "scripts" / "check_python_style.py"
 RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
@@ -89,13 +90,18 @@ class PublicApiDocsGuardTest(unittest.TestCase):
 
 
 
-def run_guard(script: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess:
-    """Run *script* with *cwd* as the working directory (guards read CWD)."""
+def run_guard(script: Path, cwd: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    """Run *script* with *cwd* as the working directory (guards read CWD).
+
+    When *env* is given it is passed to the child process; otherwise the
+    caller's environment is inherited unchanged (existing behaviour).
+    """
     return subprocess.run(
         [PY, str(script), *args],
         cwd=str(cwd),
         capture_output=True,
         text=True,
+        env=env,
     )
 
 
@@ -521,6 +527,63 @@ class PythonStyleGuardTest(unittest.TestCase):
             tmp_path = Path(tmp)
             write_file(tmp_path, "scripts/good.py", '"""Doc."""\nx = 1\n')
             result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class PythonStyleWorkflowGuardTest(unittest.TestCase):
+    def test_build_yml_runs_python_style_guard(self) -> None:
+        workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("scripts/check_python_style.py", workflow)
+
+    def test_pre_push_runs_python_style_guard(self) -> None:
+        hook = PRE_PUSH_HOOK.read_text(encoding="utf-8")
+        self.assertIn("scripts/check_python_style.py", hook)
+
+
+class PythonStyleChangedFilesGuardTest(unittest.TestCase):
+    def test_fails_on_changed_bad_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bad = tmp_path / "scripts" / "bad.py"
+            bad.parent.mkdir()
+            bad.write_text("x = 1 \n", encoding="utf-8")
+            fake_git = tmp_path / "git"
+            fake_git.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "if 'diff' in sys.argv or 'ls-files' in sys.argv:\n"
+                "    print('scripts/bad.py')\n"
+                "exit(0)\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            env["CHANGED_KOTLIN_GIT"] = str(fake_git)
+            result = run_guard(CHECK_CHANGED_PYTHON, tmp_path, env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("trailing whitespace", result.stdout + result.stderr)
+
+    def test_passes_on_clean_changed_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            good = tmp_path / "scripts" / "good.py"
+            good.parent.mkdir()
+            good.write_text('"""Doc."""\nx = 1\n', encoding="utf-8")
+            fake_git = tmp_path / "git"
+            fake_git.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "if 'diff' in sys.argv or 'ls-files' in sys.argv:\n"
+                "    print('scripts/good.py')\n"
+                "exit(0)\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            env["CHANGED_KOTLIN_GIT"] = str(fake_git)
+            result = run_guard(CHECK_CHANGED_PYTHON, tmp_path, env=env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
