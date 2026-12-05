@@ -195,7 +195,25 @@ def main() -> int:
         print("Stale allowlist entries in ci_function_index_coverage_allowlist.txt:")
         for entry in stale_allowlist:
             print(f"  - {entry}")
-        print("Fix: remove stale entries from ci_function_index_coverage_allowlist.txt as they are now covered by the function index.")
+        print(
+            "Fix: remove stale entries from "
+            "ci_function_index_coverage_allowlist.txt as they are now covered "
+            "by the function index."
+        )
+        return 1
+
+    # Orphan enforcement: every allowlisted name must match at least one
+    # public function declared under main_dir.
+    declared = {name for _, name, _ in public_functions(main_dir)}
+    orphaned = sorted(entry for entry in allowlist if entry not in declared)
+    if orphaned:
+        print("Orphan entries in ci_function_index_coverage_allowlist.txt:")
+        for entry in orphaned:
+            print(f"  - {entry}")
+        print(
+            "Fix: remove orphan entries — they match no public function in "
+            "app/src/main/java."
+        )
         return 1
 
     undocumented = [

@@ -107,6 +107,29 @@ def scan_file(
     return findings
 
 
+def public_function_names(main_dir: Path) -> set[str]:
+    """Return every public (non-exempt) function name declared under main_dir.
+
+    Used for orphan enforcement: an allowlist entry that matches no declared
+    public function is drift — the allowlist must only hold names that exist.
+    """
+    names: set[str] = set()
+    for path in sorted(main_dir.rglob("*.kt")):
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            match = FUN_RE.search(line)
+            if not match:
+                continue
+            mods = set((match.group("mods") or "").split())
+            name = match.group("name")
+            if not (mods & NON_PUBLIC_MODIFIERS) and not name.endswith(EXEMPT_SUFFIXES):
+                names.add(name)
+    return names
+
+
 def main() -> int:
     args = sys.argv[1:]
     main_dir = DEFAULT_MAIN
@@ -131,6 +154,17 @@ def main() -> int:
         return 1
 
     allowlist = load_allowlist(allowlist_path)
+
+    # Orphan enforcement: every allowlisted name must match at least one
+    # public function actually declared under main_dir.
+    declared = public_function_names(main_dir)
+    orphaned = sorted(entry for entry in allowlist if entry not in declared)
+    if orphaned:
+        print("Orphan entries in ci_public_api_docs_allowlist.txt:")
+        for entry in orphaned:
+            print(f"  - {entry}")
+        print("Fix: remove orphan entries — they match no public function in app/src/main/java.")
+        return 1
 
     undocumented: list[tuple[str, int, str]] = []
     for path in sorted(main_dir.rglob("*.kt")):

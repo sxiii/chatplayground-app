@@ -2466,5 +2466,130 @@ class FunctionIndexTestCoverageGuardTest(unittest.TestCase):
         self.assertNotIn("Indicator", result.stdout)
 
 
+class PublicApiDocsAllowlistOrphanTest(unittest.TestCase):
+    """`ci_public_api_docs_allowlist.txt` must reject orphan entries — names
+    that do not correspond to any public function in app/src/main/java."""
+
+    SCRIPT = CI_CHECK_PUBLIC_API_DOCS
+
+    def _write_kotlin(self, root: Path, relpath: str, content: str) -> Path:
+        p = root / relpath
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def _write_allowlist(self, root: Path, content: str) -> Path:
+        al = root / "ci_public_api_docs_allowlist.txt"
+        al.write_text(content, encoding="utf-8")
+        return al
+
+    def test_fails_on_orphan_allowlist_entry(self) -> None:
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun realFunction() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            self._write_allowlist(tmp, "realFunction\nnonexistentFunction\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("nonexistentFunction", result.stdout)
+
+    def test_passes_on_clean_allowlist(self) -> None:
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun realFunction() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            self._write_allowlist(tmp, "realFunction\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+
+class FunctionIndexCoverageAllowlistOrphanTest(unittest.TestCase):
+    """`ci_function_index_coverage_allowlist.txt` must reject orphan entries —
+    names that correspond to no public function in app/src/main/java."""
+
+    SCRIPT = REPO_ROOT / "ci_check_function_index_coverage.py"
+
+    def _write_index(self, root: Path, content: str) -> Path:
+        idx = root / "docs" / "function_index.yaml"
+        idx.parent.mkdir(parents=True, exist_ok=True)
+        idx.write_text(content, encoding="utf-8")
+        return idx
+
+    def _write_allowlist(self, root: Path, content: str) -> Path:
+        al = root / "ci_function_index_coverage_allowlist.txt"
+        al.write_text(content, encoding="utf-8")
+        return al
+
+    def _write_kotlin(self, root: Path, relpath: str, content: str) -> Path:
+        p = root / relpath
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def _index_with(self, *names: str) -> str:
+        lines = [
+            "format: function_index_v1",
+            "source: docs/FUNCTIONS.md",
+            f"count: {len(names)}",
+            "functions:",
+        ]
+        for i, n in enumerate(names, 1):
+            lines.extend(
+                [
+                    "  - section: 1",
+                    '    section_title: "S"',
+                    f"    name: {n}",
+                    f"    signature: \"{n}()\"",
+                    "    description: \"d\"",
+                    "    source: list",
+                    f"    line: {i}",
+                ]
+            )
+        return "\n".join(lines) + "\n"
+
+    def test_fails_on_orphan_allowlist_entry(self) -> None:
+        index = self._index_with("otherFunction")
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun realFunction() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            self._write_allowlist(tmp, "realFunction\nnonexistentFunction\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("nonexistentFunction", result.stdout)
+
+    def test_passes_on_clean_allowlist(self) -> None:
+        index = self._index_with("otherFunction")
+        kotlin = (
+            "package example\n\n"
+            "class Core {\n"
+            "  fun realFunction() = 1\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_kotlin(tmp, "app/src/main/java/example/Core.kt", kotlin)
+            self._write_allowlist(tmp, "realFunction\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
