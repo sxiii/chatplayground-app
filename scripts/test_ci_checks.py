@@ -737,6 +737,23 @@ class PreCommitHookTest(unittest.TestCase):
             result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(good))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_hook_blocks_commit_with_bad_python_style(self) -> None:
+        """A committed .py file missing a final newline must cause exit non-zero."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "Bad.py"
+            bad.write_text("class Bad:\n    pass", encoding="utf-8")  # no final newline
+            result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(bad))
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("final-newline", result.stdout.lower())
+
+    def test_hook_allows_clean_python_file(self) -> None:
+        """A committed .py file with valid style must cause exit zero."""
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "Good.py"
+            good.write_text("class Good:\n    pass\n", encoding="utf-8")
+            result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(good))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 def run_pre_commit_check(root: Path, kt_files: list[str]) -> bool:
     """Run check_kotlin_style.py on the given Kotlin files."""

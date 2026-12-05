@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK_KOTLIN_STYLE = ROOT / "scripts" / "check_kotlin_style.py"
+CHECK_PYTHON_STYLE = ROOT / "scripts" / "check_python_style.py"
 
 
 def collect_changed_files(argv: list[str]) -> list[str]:
@@ -40,18 +41,44 @@ def collect_changed_kt_files(argv: list[str]) -> list[str]:
     return [f for f in collect_changed_files(argv) if f.endswith(".kt")]
 
 
+def collect_changed_py_files(argv: list[str]) -> list[str]:
+    """Return Python file paths from argv or env var."""
+    return [f for f in collect_changed_files(argv) if f.endswith(".py")]
+
+
 def main(argv: list[str]) -> int:
     kt_files = collect_changed_kt_files(argv)
-    if not kt_files:
-        print("pre-commit hook: no Kotlin files to check — allowing commit")
+    py_files = collect_changed_py_files(argv)
+    if not kt_files and not py_files:
+        print("pre-commit hook: no Kotlin or Python files to check — allowing commit")
         return 0
 
-    result = subprocess.run(
-        [sys.executable, str(CHECK_KOTLIN_STYLE), *kt_files],
-        capture_output=True,
-        text=True,
-        cwd=str(ROOT),
-    )
+    if py_files:
+        result = subprocess.run(
+            [sys.executable, str(CHECK_PYTHON_STYLE), *py_files],
+            capture_output=True,
+            text=True,
+            cwd=str(ROOT),
+        )
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        if result.returncode != 0:
+            print(
+                "pre-commit hook: Python style violations found — commit blocked. "
+                "Run `python3 scripts/check_python_style.py` on the listed files.",
+                file=sys.stderr,
+            )
+            return 1
+
+    if kt_files:
+        result = subprocess.run(
+            [sys.executable, str(CHECK_KOTLIN_STYLE), *kt_files],
+            capture_output=True,
+            text=True,
+            cwd=str(ROOT),
+        )
     if result.stdout:
         print(result.stdout, end="")
     if result.stderr:
