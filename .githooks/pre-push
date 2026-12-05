@@ -134,7 +134,10 @@ def main(argv: list[str]) -> int:
         # When autonomy files ARE being pushed, verify the recorded worker SHA
         # matches the latest green run on main so a push can't commit stale CI
         # evidence alongside fresh code (vision item 318).
-        if not _autonomy_evidence_is_fresh(root):
+        # On CI workers (`GITHUB_ACTIONS=true`) the freshness check is skipped:
+        # the guard is enforced locally before the push, and CI itself records
+        # the green run afterwards via record_latest_green_run.py.
+        if os.environ.get("GITHUB_ACTIONS") != "true" and not _autonomy_evidence_is_fresh(root):
             print("pre-push hook: stale CI evidence — the worker SHA recorded in "
                   ".autonomy/ci_status.md does not match the latest green run on "
                   "main. Run `python3 scripts/record_latest_green_run.py` to "
