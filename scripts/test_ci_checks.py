@@ -545,6 +545,22 @@ class PythonStyleWorkflowGuardTest(unittest.TestCase):
         self.assertIn("scripts/check_python_style.py", hook)
 
 
+class PrePushWorkflowGuardTest(unittest.TestCase):
+    """The ``.githooks/pre-push`` guard must also run on the worker so its
+    rules (changed-file style checks, autonomy status files committed
+    together, git diff --check) are enforced even when ``core.hooksPath`` is
+    not installed on the worker (vision #317 / #321 / #331).
+    """
+
+    def test_build_yml_runs_pre_push_guard(self) -> None:
+        workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
+        start = workflow.index("name: Run Pre-Push Guard on Changed Files")
+        end = workflow.index("\n      - name:", start + 1)
+        step = workflow[start:end]
+        self.assertIn("python3 .githooks/pre-push --", step)
+        self.assertIn("git diff --name-only", step)
+
+
 class PythonStyleChangedFilesGuardTest(unittest.TestCase):
     def test_fails_on_changed_bad_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -79,6 +79,19 @@ jobs:
         run: python3 scripts/check_changed_kotlin.py origin/main
         continue-on-error: false
 
+      # Run the local pre-push guard on the worker so its rules (changed-file
+      # style checks, autonomy status files committed together, git diff
+      # --check) are enforced even when core.hooksPath is not installed
+      # (vision #317 / #321 / #331).
+      - name: Run Pre-Push Guard on Changed Files
+        run: |
+          CHANGED="$(git diff --name-only HEAD~1..HEAD)"
+          if [ -n "$CHANGED" ]; then
+            printf '%s\n' "$CHANGED" | python3 .githooks/pre-push -- $CHANGED
+          else
+            echo "pre-push guard: no changed files — allowing"
+          fi
+
       # NOTE: keep the Gradle log at its default (lifecycle) verbosity.
       # --debug produced ~17k-line logs that were unreadable without admin
       # log access. --stacktrace still surfaces task-level causes.
