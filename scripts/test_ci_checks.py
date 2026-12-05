@@ -52,6 +52,7 @@ RECORD_LATEST_GREEN_RUN = REPO_ROOT / "scripts" / "record_latest_green_run.py"
 CI_CHECK_STATUS_FRESHNESS = REPO_ROOT / "scripts" / "check_ci_status_freshness.py"
 CI_CHECK_EVIDENCE = REPO_ROOT / "scripts" / "ci_check_evidence.py"
 CI_CHECK_PUBLIC_API_DOCS = REPO_ROOT / "ci_check_public_api_docs.py"
+CI_CHECK_FUNCTION_INDEX_TEST_COVERAGE = REPO_ROOT / "ci_check_function_index_test_coverage.py"
 CI_CHECK_DANGLING_LINKS = REPO_ROOT / "scripts" / "ci_check_dangling_links.py"
 BUILD_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "build.yml"
 
@@ -2267,6 +2268,133 @@ class AllowlistNoDuplicatesTest(unittest.TestCase):
                     len(set(entries)),
                     f"duplicate entries in {path.name}",
                 )
+
+
+class FunctionIndexTestCoverageGuardTest(unittest.TestCase):
+    """`ci_check_function_index_test_coverage.py` must fail when a documented
+    function has no unit test referencing it, and accept one that does."""
+
+    SCRIPT = CI_CHECK_FUNCTION_INDEX_TEST_COVERAGE
+
+    def _write_index(self, root: Path, content: str) -> Path:
+        idx = root / "docs" / "function_index.yaml"
+        idx.parent.mkdir(parents=True, exist_ok=True)
+        idx.write_text(content, encoding="utf-8")
+        return idx
+
+    def _write_allowlist(self, root: Path, content: str) -> Path:
+        al = root / "ci_function_index_test_coverage_allowlist.txt"
+        al.write_text(content, encoding="utf-8")
+        return al
+
+    def _write_test(self, root: Path, relpath: str, content: str) -> Path:
+        p = root / relpath
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def test_fails_when_documented_function_has_no_test_reference(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            (tmp / "app/src/test/java").mkdir(parents=True)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("documented", result.stdout)
+
+    def test_passes_when_documented_function_is_referenced_in_test(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: documented\n"
+            "    signature: \"documented()\"\n"
+            "    description: \"d\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        kotlin = (
+            "package example\n\n"
+            "class FooTest {\n"
+            "  fun testDocumented() { documented() }\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            self._write_test(tmp, "app/src/test/java/example/FooTest.kt", kotlin)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_passes_when_function_is_allowlisted(self) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 1\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: undocumented\n"
+            "    signature: \"undocumented()\"\n"
+            "    description: \"u\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            (tmp / "app/src/test/java").mkdir(parents=True)
+            self._write_allowlist(tmp, "undocumented\n")
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_multi_word_title_does_not_create_obligation_but_single_word_function_does(
+        self,
+    ) -> None:
+        index = (
+            "format: function_index_v1\n"
+            "source: docs/FUNCTIONS.md\n"
+            "count: 2\n"
+            "functions:\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: \"Loading Indicator\"\n"
+            "    signature: \"\"\n"
+            "    description: \"A progress bar overlay.\"\n"
+            "    source: list\n"
+            "    line: 1\n"
+            "  - section: 1\n"
+            "    section_title: \"S\"\n"
+            "    name: Loading\n"
+            "    signature: \"Loading()\"\n"
+            "    description: \"l\"\n"
+            "    source: list\n"
+            "    line: 2\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self._write_index(tmp, index)
+            (tmp / "app/src/test/java").mkdir(parents=True)
+            result = run_guard(self.SCRIPT, tmp)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Loading", result.stdout)
+        self.assertNotIn("Indicator", result.stdout)
 
 
 if __name__ == "__main__":
