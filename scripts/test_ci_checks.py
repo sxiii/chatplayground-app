@@ -1383,6 +1383,75 @@ class RecordLatestGreenRunTest(unittest.TestCase):
             self.assertEqual(parsed.tzinfo, None)
 
 
+class RecordLatestGreenRunNoChurnTest(unittest.TestCase):
+    """A re-record with identical data must not rewrite autonomy files.
+
+    The evidence writer is invoked after every push; without a content guard it
+    rewrites ``.autonomy/`` files solely because the timestamp advances, which
+    produces timestamp-only pushes and noise commits (vision item 373).
+    """
+
+    def test_avoids_unnecessary_rewrites(self) -> None:
+        run = {
+            "databaseId": 1,
+            "headBranch": "main",
+            "headSha": "abc1234",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-05T12:00:00Z",
+            "url": "https://example.com/1",
+        }
+        mod = _load_record_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rc1 = mod.main(["--gh-json", self._json([run])], root=root)
+            self.assertEqual(rc1, 0)
+            status_file = root / ".autonomy" / "ci_status.md"
+            mtime1 = status_file.stat().st_mtime
+            content1 = status_file.read_text(encoding="utf-8")
+
+            import time
+
+            time.sleep(0.1)
+            rc2 = mod.main(["--gh-json", self._json([run])], root=root)
+            self.assertEqual(rc2, 0)
+            mtime2 = status_file.stat().st_mtime
+            content2 = status_file.read_text(encoding="utf-8")
+
+            self.assertEqual(mtime1, mtime2, "File was rewritten despite identical content")
+            self.assertEqual(content1, content2)
+
+    def test_rewrites_when_worker_sha_changes(self) -> None:
+        """A genuinely different green run must still update the evidence."""
+        base = {
+            "databaseId": 1,
+            "headBranch": "main",
+            "headSha": "a" * 40,
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-12-05T12:00:00Z",
+            "url": "https://example.com/1",
+        }
+        newer = dict(base)
+        newer.update(databaseId=2, headSha="b" * 40, createdAt="2026-12-05T13:00:00Z")
+        mod = _load_record_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(mod.main(["--gh-json", self._json([base])], root=root), 0)
+            status = (root / ".autonomy" / "ci_status.md").read_text(encoding="utf-8")
+            self.assertIn("a" * 40, status)
+            self.assertEqual(mod.main(["--gh-json", self._json([newer])], root=root), 0)
+            status = (root / ".autonomy" / "ci_status.md").read_text(encoding="utf-8")
+            self.assertIn("b" * 40, status)
+            self.assertNotIn("a" * 40, status)
+
+    @staticmethod
+    def _json(runs: list[dict]) -> str:
+        import json
+
+        return json.dumps(runs)
+
+
 class RecordFreshnessAlignmentTest(unittest.TestCase):
     """``record_latest_green_run.py`` and ``check_ci_status_freshness.py`` must stay aligned.
 

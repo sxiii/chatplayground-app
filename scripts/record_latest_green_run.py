@@ -14,9 +14,39 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+_TIMESTAMP_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
+
+
+def _normalize_timestamp(text: str) -> str:
+    """Replace ISO-8601 timestamps so content comparison ignores run time."""
+    return _TIMESTAMP_RE.sub("TIMESTAMP", text)
+
+
+def _content_unchanged(path: Path, new_text: str) -> bool:
+    """Return True when ``path`` already holds ``new_text`` up to its timestamp."""
+    if not path.exists():
+        return False
+    try:
+        existing = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return _normalize_timestamp(existing) == _normalize_timestamp(new_text)
+
+
+def _write_if_changed(path: Path, text: str) -> None:
+    """Write ``text`` to ``path`` only if the data-bearing content changed.
+
+    Autonomy evidence files are rewritten every cycle solely because the
+    ``checked_at`` timestamp advances. Skipping identical rewrites keeps mtime
+    stable and prevents noise commits / timestamp-only pushes (vision item 373).
+    """
+    if not _content_unchanged(path, text):
+        path.write_text(text, encoding="utf-8")
 
 AUTONOMY_DIR = ".autonomy"
 CI_STATUS_FILE = "ci_status.md"
@@ -183,9 +213,12 @@ def main(argv: list[str] | None = None, *, gh_runner=None, git_runner=None, root
     autonomy_dir.mkdir(parents=True, exist_ok=True)
 
     checked_at = _now_iso()
-    (autonomy_dir / CI_STATUS_FILE).write_text(_render_ci_status(latest, checked_at), encoding="utf-8")
-    (autonomy_dir / CI_STATUS_SIDECAR_FILE).write_text(_render_ci_status_sidecar(latest, checked_at), encoding="utf-8")
-    (autonomy_dir / LAST_RUN_FILE).write_text(_render_last_run(latest, checked_at), encoding="utf-8")
+    ci_status_text = _render_ci_status(latest, checked_at)
+    ci_status_sidecar_text = _render_ci_status_sidecar(latest, checked_at)
+    last_run_text = _render_last_run(latest, checked_at)
+    _write_if_changed(autonomy_dir / CI_STATUS_FILE, ci_status_text)
+    _write_if_changed(autonomy_dir / CI_STATUS_SIDECAR_FILE, ci_status_sidecar_text)
+    _write_if_changed(autonomy_dir / LAST_RUN_FILE, last_run_text)
 
     print(
         f"Recorded latest green run `{latest['databaseId']}` (push `{latest['headSha'][:7]}`) "
