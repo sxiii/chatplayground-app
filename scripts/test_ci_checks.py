@@ -713,6 +713,105 @@ class PrePushHookTest(unittest.TestCase):
             result = run_guard(PRE_PUSH_HOOK, root, str(root / "README.md"))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_hook_blocks_push_with_stale_autonomy_evidence(self) -> None:
+        """A push touching autonomy files whose recorded worker SHA lags the
+        latest green run must be blocked (vision item 318)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            root = Path(tmp)
+            (root / ".autonomy").mkdir()
+            (root / ".autonomy" / "ci_status.md").write_text(
+                "# CI Status\n## Current Run\n- **Latest worker run**: "
+                "`47513971371` (push `8433ae8b8e7ad9d4244b760381e6938a78e3899c`) "
+                "— **success**\n",
+                encoding="utf-8",
+            )
+            (root / ".autonomy" / "ci_status.json").write_text(
+                json.dumps({
+                    "workerId": "github-actions",
+                    "headSha": "8433ae8b8e7ad9d4244b760381e6938a78e3899c",
+                    "conclusion": "success",
+                    "timestamp": "2026-12-05T13:17:19Z",
+                }),
+                encoding="utf-8",
+            )
+            (root / ".autonomy" / "last_run.md").write_text("# last run\n", encoding="utf-8")
+            fake_gh = tmp / "gh"
+            fake_gh.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json\n"
+                "print(json.dumps([{\"databaseId\": 99999999999, "
+                "\"headBranch\": \"main\", "
+                "\"headSha\": \"aabbccddeeff0011223344556677889900aabbcc\", "
+                "\"status\": \"completed\", \"conclusion\": \"success\", "
+                "\"createdAt\": \"2026-12-05T14:00:00Z\"}]))\n",
+                encoding="utf-8",
+            )
+            fake_gh.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                [str(PRE_PUSH_HOOK),
+                 str(root / ".autonomy" / "ci_status.md"),
+                 str(root / ".autonomy" / "ci_status.json"),
+                 str(root / ".autonomy" / "last_run.md")],
+                cwd=str(root),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("stale", (result.stdout + result.stderr).lower())
+
+    def test_hook_allows_push_with_fresh_autonomy_evidence(self) -> None:
+        """A push touching autonomy files whose recorded worker SHA matches the
+        latest green run must be allowed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            root = Path(tmp)
+            (root / ".autonomy").mkdir()
+            green_sha = "aabbccddeeff0011223344556677889900aabbcc"
+            (root / ".autonomy" / "ci_status.md").write_text(
+                "# CI Status\n## Current Run\n- **Latest worker run**: "
+                "`99999999999` (push `" + green_sha + "`) — **success**\n",
+                encoding="utf-8",
+            )
+            (root / ".autonomy" / "ci_status.json").write_text(
+                json.dumps({
+                    "workerId": "github-actions",
+                    "headSha": green_sha,
+                    "conclusion": "success",
+                    "timestamp": "2026-12-05T14:00:00Z",
+                }),
+                encoding="utf-8",
+            )
+            (root / ".autonomy" / "last_run.md").write_text("# last run\n", encoding="utf-8")
+            fake_gh = tmp / "gh"
+            fake_gh.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json\n"
+                "print(json.dumps([{\"databaseId\": 99999999999, "
+                "\"headBranch\": \"main\", "
+                "\"headSha\": \"" + green_sha + "\", "
+                "\"status\": \"completed\", \"conclusion\": \"success\", "
+                "\"createdAt\": \"2026-12-05T14:00:00Z\"}]))\n",
+                encoding="utf-8",
+            )
+            fake_gh.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{tmp}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                [str(PRE_PUSH_HOOK),
+                 str(root / ".autonomy" / "ci_status.md"),
+                 str(root / ".autonomy" / "ci_status.json"),
+                 str(root / ".autonomy" / "last_run.md")],
+                cwd=str(root),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 class PreCommitHookTest(unittest.TestCase):
     """The ``.githooks/pre-commit`` hook must block commits that violate Kotlin style."""

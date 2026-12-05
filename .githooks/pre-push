@@ -19,6 +19,8 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +51,49 @@ def collect_changed_kt_files(argv: list[str]) -> list[str]:
     return [f for f in collect_changed_files(argv) if f.endswith(".kt")]
 
 
+def _autonomy_evidence_is_fresh(root: Path) -> bool:
+    """Return True when no autonomy files are touched, or when the recorded
+    worker SHA in `.autonomy/ci_status.md` matches the latest green run on
+    main per `gh run list`. Fails closed (returns False) on any error."""
+    md = root / ".autonomy" / "ci_status.md"
+    if not md.exists():
+        return True
+    try:
+        content = md.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    match = re.search(r"Latest worker run.*?push `([0-9a-fA-F]+)`", content)
+    if not match:
+        return False
+    recorded_sha = match.group(1).lower()
+    try:
+        runs_result = subprocess.run(
+            [
+                "gh", "run", "list", "--workflow", "Build Android App",
+                "--branch", "main", "--limit", "20",
+                "--json", "databaseId,headBranch,headSha,status,conclusion,createdAt",
+            ],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+        )
+        runs = json.loads(runs_result.stdout)
+    except (json.JSONDecodeError, OSError):
+        return False
+    latest = None
+    if isinstance(runs, list):
+        green = [
+            r for r in runs
+            if r.get("headBranch") == "main"
+            and r.get("status") == "completed"
+            and r.get("conclusion") == "success"
+        ]
+        latest = max(green, key=lambda r: r.get("createdAt") or "") if green else None
+    if latest is None:
+        return False
+    return latest.get("headSha", "").lower() == recorded_sha
+
+
 def run_git_diff_check(root: Path, files: list[str]) -> bool:
     """Run ``git diff --check`` on the same files as the style check."""
     result = subprocess.run(
@@ -65,6 +110,7 @@ def run_git_diff_check(root: Path, files: list[str]) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    root = Path.cwd()
     files = collect_changed_files(argv)
 
     # Autonomy status files must always be committed together so they never
@@ -82,6 +128,19 @@ def main(argv: list[str]) -> int:
                 "ci_status.md, ci_status.json, and last_run.md from the latest "
                 "green worker run, then stage all three.",
                 file=sys.stderr,
+            )
+            return 1
+
+        # When autonomy files ARE being pushed, verify the recorded worker SHA
+        # matches the latest green run on main so a push can't commit stale CI
+        # evidence alongside fresh code (vision item 318).
+        if not _autonomy_evidence_is_fresh(root):
+            print("pre-push hook: stale CI evidence — the worker SHA recorded in "
+                  ".autonomy/ci_status.md does not match the latest green run on "
+                  "main. Run `python3 scripts/record_latest_green_run.py` to "
+                  "regenerate ci_status.md, ci_status.json, and last_run.md from "
+                  "the latest green worker run, then stage all three.",
+                  file=sys.stderr,
             )
             return 1
 
