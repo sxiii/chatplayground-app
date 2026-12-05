@@ -256,7 +256,12 @@ class KotlinStyleGuardTest(unittest.TestCase):
     def test_fails_when_multiline_expression_starts_on_same_line(self) -> None:
         """A multiline expression must start on a new line (ktlint standard:multiline-expression-wrapping)."""
         with tempfile.TemporaryDirectory() as tmp:
-            result = self._check(tmp, "val urls = listOf(\n    \"https://example.com/a\",\n    \"https://example.com/b\",\n)\n")
+            result = self._check(tmp, (
+                "val urls = listOf(\n"
+                '    "https://example.com/a",\n'
+                '    "https://example.com/b",\n'
+                ")\n"
+            ))
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("multiline-expression", result.stdout.lower())
 
@@ -533,7 +538,7 @@ class PythonStyleGuardTest(unittest.TestCase):
 class PythonStyleWorkflowGuardTest(unittest.TestCase):
     def test_build_yml_runs_python_style_guard(self) -> None:
         workflow = BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("scripts/check_python_style.py", workflow)
+        self.assertIn("scripts/check_changed_python.py origin/main", workflow)
 
     def test_pre_push_runs_python_style_guard(self) -> None:
         hook = PRE_PUSH_HOOK.read_text(encoding="utf-8")
@@ -676,7 +681,10 @@ class PrePushHookTest(unittest.TestCase):
             root = Path(tmp)
             for name in ("ci_status.md", "ci_status.json", "last_run.md"):
                 (root / name).write_text("# status\n", encoding="utf-8")
-            result = run_guard(PRE_PUSH_HOOK, root, str(root / "ci_status.md"), str(root / "ci_status.json"), str(root / "last_run.md"))
+            result = run_guard(PRE_PUSH_HOOK, root,
+                str(root / "ci_status.md"),
+                str(root / "ci_status.json"),
+                str(root / "last_run.md"))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_hook_allows_push_when_no_autonomy_files_staged(self) -> None:
@@ -770,8 +778,10 @@ class CiStatusFreshnessTest(unittest.TestCase):
             root = Path(tmp)
             sha = "a" * 40
             self._files(root, sha)
+            runs = [{"databaseId": 123, "headBranch": "main", "headSha": sha,
+                     "status": "completed", "conclusion": "success"}]
             self.assertEqual(
-                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": sha, "status": "completed", "conclusion": "success"}], sha),
+                self._run(root, runs, sha),
                 0,
             )
 
@@ -781,7 +791,10 @@ class CiStatusFreshnessTest(unittest.TestCase):
             head = "b" * 40
             self._files(root, "a" * 40)
             self.assertNotEqual(
-                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                self._run(root,
+                          [{"databaseId": 123, "headBranch": "main",
+                            "headSha": head, "status": "completed",
+                            "conclusion": "success"}], head),
                 0,
             )
 
@@ -791,7 +804,10 @@ class CiStatusFreshnessTest(unittest.TestCase):
             head = "b" * 40
             self._files(root, head[:7])
             self.assertNotEqual(
-                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                self._run(root,
+                          [{"databaseId": 123, "headBranch": "main",
+                            "headSha": head, "status": "completed",
+                            "conclusion": "success"}], head),
                 0,
             )
 
@@ -811,7 +827,10 @@ class CiStatusFreshnessTest(unittest.TestCase):
             head = "c" * 40
             self._files(root, head)
             self.assertNotEqual(
-                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "failure"}], head),
+                self._run(root,
+                      [{"databaseId": 123, "headBranch": "main",
+                        "headSha": head, "status": "completed",
+                        "conclusion": "failure"}], head),
                 0,
             )
 
@@ -826,7 +845,8 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 encoding="utf-8",
             )
             mod = _load_status_freshness_module()
-            runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+            runs = [{"databaseId": 123, "headBranch": "main", "headSha": head,
+                     "status": "completed", "conclusion": "success"}]
 
             def runner(args: list[str]) -> subprocess.CompletedProcess:
                 if args[:2] == ["git", "rev-parse"]:
@@ -874,7 +894,12 @@ class CiStatusFreshnessTest(unittest.TestCase):
 
             # SHA mismatch vs Markdown -> fail
             (autonomy / "ci_status.json").write_text(
-                json.dumps({"workerId": 123, "headSha": "b" * 40, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                json.dumps({
+                    "workerId": 123,
+                    "headSha": "b" * 40,
+                    "conclusion": "success",
+                    "timestamp": "2026-12-01T00:00:00Z",
+                }),
                 encoding="utf-8",
             )
             self.assertNotEqual(mod.main(root=root, runner=runner), 0)

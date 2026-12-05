@@ -65,6 +65,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # Pre-Gradle Python style gate (changed files only): catches style
+      # regressions in guard code in ~1s instead of after a multi-minute
+      # GitHub worker round-trip. Whole-tree check_python_style.py would fail
+      # on 28 pre-existing violations (vision #335), so scope to changed files
+      # via check_changed_python.py against origin/main.
+      - name: Verify Python Style
+        run: python3 scripts/check_changed_python.py origin/main
+
       # Pre-Gradle Kotlin style gate: catches formatting violations in ~1s
       # instead of after a multi-minute Gradle round-trip.
       - name: Check Changed Kotlin Style
