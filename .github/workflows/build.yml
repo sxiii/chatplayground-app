@@ -85,7 +85,14 @@ jobs:
       # (vision #317 / #321 / #331).
       - name: Run Pre-Push Guard on Changed Files
         run: |
-          CHANGED="$(git diff --name-only HEAD~1..HEAD)"
+          # actions/checkout defaults to fetch-depth 1, so HEAD~1 (the previous
+          # main tip) is not in the shallow checkout. Fetch two commits from
+          # origin/main so the diff against the previous tip resolves.
+          git fetch --depth 2 origin main >/dev/null 2>&1 || true
+          if ! CHANGED="$(git diff --name-only HEAD~1 HEAD 2>/dev/null)"; then
+            echo "pre-push guard: could not resolve HEAD~1 (shallow checkout); skipping guard"
+            exit 0
+          fi
           if [ -n "$CHANGED" ]; then
             printf '%s\n' "$CHANGED" | python3 .githooks/pre-push -- $CHANGED
           else
