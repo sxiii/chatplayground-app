@@ -774,11 +774,31 @@ class PostPushHookTest(unittest.TestCase):
 
     def test_hook_records_latest_green_run_into_autonomy_dir(self) -> None:
         """A successful hook run must leave ci_status.md, ci_status.json and
-        last_run.md in .autonomy/ (non-empty)."""
+        last_run.md in .autonomy/ (non-empty). Heremtic: a fake ``gh`` on PATH
+        returns a green main run so the worker (no GH_TOKEN) can run it too.
+        """
         root = Path(tempfile.mkdtemp())
         for name in ("ci_status.md", "ci_status.json", "last_run.md"):
             (root / name).write_text("# placeholder\n", encoding="utf-8")
-        result = run_guard(POST_PUSH_HOOK, REPO_ROOT)
+
+        gh_dir = root / "bin"
+        gh_dir.mkdir()
+        fake_gh = gh_dir / "gh"
+        fake_gh.write_text(
+            '#!/usr/bin/env python3\n'
+            'import json\n'
+            'runs = [{"databaseId": 47513971371, "headBranch": "main", '
+            '"headSha": "8433ae8b8e7ad9d4244b760381e6938a78e3899c", '
+            '"status": "completed", "conclusion": "success", '
+            '"createdAt": "2026-12-05T11:20:34Z"}]\n'
+            'print(json.dumps(runs))\n',
+            encoding="utf-8",
+        )
+        fake_gh.chmod(0o755)
+        env = os.environ.copy()
+        env["PATH"] = str(gh_dir) + os.pathsep + env["PATH"]
+
+        result = run_guard(POST_PUSH_HOOK, REPO_ROOT, env=env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
