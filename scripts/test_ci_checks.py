@@ -1429,6 +1429,25 @@ class CheckChangedKotlinTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
 
 
+class CheckChangedPythonTrackedTest(unittest.TestCase):
+    """`scripts/check_changed_python.py` must be tracked in git so the worker
+    checkout never lacks it (vision #344). Worker run 47430038270 failed
+    because this file was untracked and therefore absent from the checkout
+    while `Verify Python Style` invoked it."""
+
+    def test_check_changed_python_is_tracked_in_git(self) -> None:
+        result = subprocess.run(
+            ["git", "ls-files", "scripts/check_changed_python.py"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "scripts/check_changed_python.py", result.stdout,
+            "scripts/check_changed_python.py is not tracked in git; the "
+            "worker checkout will lack it and the Python style gate will fail.",
+        )
+
+
 class FunctionIndexExportGuardTest(unittest.TestCase):
     """`scripts/export_function_index.py` must parse FUNCTIONS.md and produce YAML."""
 
