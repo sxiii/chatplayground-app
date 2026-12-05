@@ -21,6 +21,7 @@ Usage
 check_changed_kotlin
 check_ci_status_freshness
 check_kotlin_style
+record_latest_green_run
 ci_check_function_index
 ci_check_function_index_coverage
 export_function_index
