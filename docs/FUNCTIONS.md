@@ -251,3 +251,30 @@ types, and whitelisted members; and that it fails on a dangling reference.
 
 ### CI position
 Run as `Verify KDoc Links Resolve` immediately after `Verify Public API Docs/KDoc Guard` in `.github/workflows/build.yml`.
+
+## 15. Autonomy Evidence Update Order
+
+### `scripts/record_latest_green_run.py` (CI evidence writer)
+
+- **Purpose:** Identifies the latest completed-successful `Build Android App` run on `main` via `gh run list` and writes the machine-readable sidecar `.autonomy/ci_status.json` and the human-readable `.autonomy/ci_status.md` and `.autonomy/last_run.md` from it. Exit 0 on success; non-zero when no green `main` run exists (never blocks a cycle — a non-green HEAD just means nothing new to record).
+- **Contract:** The JSON sidecar must contain exactly `workerId`, `headSha` (full 40-char hex SHA), `conclusion`, and `timestamp` (ISO 8601 UTC). The Markdown files record the same worker ID, push SHA, conclusion, and timestamp so every cron run has visibility into current CI state without re-querying GitHub.
+- **Usage:** `python3 scripts/record_latest_green_run.py`.
+- **Self-test:** `scripts/test_ci_checks.py::RecordLatestGreenRunTest` covers the happy path (records a green run) and the no-green-run failure case.
+
+### `scripts/check_ci_status_freshness.py` (freshness guard)
+
+- **Purpose:** Compares the worker SHA recorded in `.autonomy/ci_status.md` against the latest completed-successful `Build Android App` run on `main`, so autonomy notes cannot silently claim current worker evidence after the repository advances.
+- **Usage:** `python3 scripts/check_ci_status_freshness.py`; it uses `gh run list` and `git rev-parse HEAD`, returning non-zero when no green run exists or the recorded worker SHA differs from the latest green run's head SHA.
+- **Fail-closed evidence:** A missing, malformed, or truncated recorded worker SHA is rejected as invalid evidence, distinct from a valid but stale SHA. The SHA must be exactly 40 hexadecimal characters; a full-length value containing non-hex characters is malformed.
+- **Self-test:** `scripts/test_ci_checks.py::CiStatusFreshnessTest` covers matching, stale, malformed, truncated, and missing-green-run cases with injected command results; it does not contact GitHub.
+
+### Evidence update order (the contract)
+
+Every cycle that pushes code to `main` must follow this order so the freshness guard never sees a window where pushed code is unmatched by recorded green evidence:
+
+1. **Record** — run `scripts/record_latest_green_run.py` after a green worker build to capture the latest successful run's ID, full SHA, conclusion, and timestamp into `.autonomy/ci_status.json`, `.autonomy/ci_status.md`, and `.autonomy/last_run.md`.
+2. **Co-commit** — commit all three autonomy files together in the same commit. A partial commit (only one or two of the three) is rejected by `.githooks/pre-push` (vision #316).
+3. **Push** — push the commit to `main`. The GitHub worker builds and tests it.
+4. **Verify** — confirm with `gh run list` that a new green `Build Android App` run exists at the new HEAD. If the worker run is red, fix it before starting any unrelated work (AUTONOMY.md failure policy).
+
+A cron run that finds the tree already green and clean simply re-confirms freshness via `check_ci_status_freshness.py` and records IDLE if there is no new work.
