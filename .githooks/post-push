@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD_LATEST_GREEN_RUN = ROOT / "scripts" / "record_latest_green_run.py"
+CHECK_CI_STATUS_FRESHNESS = ROOT / "scripts" / "check_ci_status_freshness.py"
 
 
 def main(argv: list[str]) -> int:
@@ -36,6 +37,22 @@ def main(argv: list[str]) -> int:
 
     result = subprocess.run(
         [sys.executable, str(RECORD_LATEST_GREEN_RUN)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    if result.returncode != 0:
+        return result.returncode
+
+    # Assert the freshly recorded CI evidence passes the freshness guard so a
+    # direct push never leaves .autonomy/ recording an unverified run
+    # (vision item 365).
+    result = subprocess.run(
+        [sys.executable, str(CHECK_CI_STATUS_FRESHNESS)],
         cwd=str(ROOT),
         capture_output=True,
         text=True,

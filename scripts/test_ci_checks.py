@@ -911,6 +911,14 @@ class PostPushHookTest(unittest.TestCase):
         result = run_guard(POST_PUSH_HOOK, REPO_ROOT, env=env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_hook_runs_ci_status_freshness_after_recording(self) -> None:
+        """The post-push hook must assert freshness via check_ci_status_freshness.py
+        after recording, so a direct push never leaves unverified CI evidence
+        in .autonomy/ (vision item 365)."""
+        hook = POST_PUSH_HOOK.read_text(encoding="utf-8")
+        self.assertIn("record_latest_green_run", hook)
+        self.assertIn("check_ci_status_freshness", hook)
+
 
 def run_pre_commit_check(root: Path, kt_files: list[str]) -> bool:
     """Run check_kotlin_style.py on the given Kotlin files."""
