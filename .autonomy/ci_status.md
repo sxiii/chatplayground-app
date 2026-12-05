@@ -6,7 +6,7 @@
 ## Recent CI Runs
 | Run ID | Status | Notes |
 |--------|--------|-------|
-| 47517999727 | success | push `14342a95cc267d99907282f979d11b0958785038` — recorded by scripts/record_latest_green_run.py at 2026-12-05T12:15:19Z |
+| 47517999727 | success | push `14342a95cc267d99907282f979d11b0958785038` — recorded by scripts/record_latest_green_run.py at 2026-12-05T12:41:03Z |
 
 ## CI Guard Status (local verification)
 - `scripts/check_kotlin_style.py`: PASSED on all Kotlin files.

@@ -278,3 +278,13 @@ Every cycle that pushes code to `main` must follow this order so the freshness g
 4. **Verify** — confirm with `gh run list` that a new green `Build Android App` run exists at the new HEAD. If the worker run is red, fix it before starting any unrelated work (AUTONOMY.md failure policy).
 
 A cron run that finds the tree already green and clean simply re-confirms freshness via `check_ci_status_freshness.py` and records IDLE if there is no new work.
+
+### 15.3 Hook Activation (`core.hooksPath`)
+
+The `.githooks/pre-commit`, `.githooks/pre-push`, and `.githooks/post-push` guards only run when Git is configured to look in `.githooks`:
+
+```
+git config core.hooksPath .githooks
+```
+
+Without this activation, contributors can bypass the Kotlin style guard, the autonomy status-file co-staging rule, and the post-push CI-evidence sync. GitHub Actions CI enforces the pre-push rules regardless (workflow step "Run Pre-Push Guard on Changed Files"), but local commits depend on `core.hooksPath` being set — new contributors should run the activation command once after cloning.
