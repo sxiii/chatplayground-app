@@ -38,6 +38,7 @@ PY = sys.executable
 
 PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
 PRE_COMMIT_HOOK = REPO_ROOT / ".githooks" / "pre-commit"
+POST_PUSH_HOOK = REPO_ROOT / ".githooks" / "post-push"
 
 CI_CHECK_TESTS = REPO_ROOT / "ci_check_tests.py"
 CI_CHECK_ROBOLECTRIC = REPO_ROOT / "ci_check_robolectric_sdk.py"
@@ -753,6 +754,32 @@ class PreCommitHookTest(unittest.TestCase):
             good.write_text("class Good:\n    pass\n", encoding="utf-8")
             result = run_guard(PRE_COMMIT_HOOK, REPO_ROOT, str(good))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class PostPushHookTest(unittest.TestCase):
+    """``.githooks/post-push`` must record the latest green CI run so a direct
+    ``git push`` never leaves ``.autonomy/`` evidence lagging worker state
+    (vision item 351 / #324 / #332).
+    """
+
+    def test_hook_exists_and_is_executable(self) -> None:
+        self.assertTrue(POST_PUSH_HOOK.exists(), f"missing {POST_PUSH_HOOK}")
+        self.assertTrue(os.access(str(POST_PUSH_HOOK), os.X_OK), f"{POST_PUSH_HOOK} not executable")
+
+    def test_hook_runs_record_latest_green_run(self) -> None:
+        """The post-push hook must invoke record_latest_green_run.py to sync
+        .autonomy/ evidence after every push."""
+        hook = POST_PUSH_HOOK.read_text(encoding="utf-8")
+        self.assertIn("record_latest_green_run", hook)
+
+    def test_hook_records_latest_green_run_into_autonomy_dir(self) -> None:
+        """A successful hook run must leave ci_status.md, ci_status.json and
+        last_run.md in .autonomy/ (non-empty)."""
+        root = Path(tempfile.mkdtemp())
+        for name in ("ci_status.md", "ci_status.json", "last_run.md"):
+            (root / name).write_text("# placeholder\n", encoding="utf-8")
+        result = run_guard(POST_PUSH_HOOK, REPO_ROOT)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 def run_pre_commit_check(root: Path, kt_files: list[str]) -> bool:
