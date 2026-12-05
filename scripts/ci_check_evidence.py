@@ -91,7 +91,8 @@ def main(root: Path | None = None) -> int:
     print(
         "CI evidence OK: run "
         f"{data.get('workerId')} at {data.get('headSha')[:7]} "
-        f"({data.get('conclusion')}, {data.get('timestamp')})"
+        f"({data.get('conclusion')}, "
+        f"{data.get('timestamp')})"
     )
     return 0
 

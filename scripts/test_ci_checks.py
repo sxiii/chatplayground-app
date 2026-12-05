@@ -817,7 +817,19 @@ class CiStatusFreshnessTest(unittest.TestCase):
             head = "e" * 40
             self._files(root, "e" * 39 + "g")
             self.assertNotEqual(
-                self._run(root, [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}], head),
+                self._run(
+                    root,
+                    [
+                        {
+                            "databaseId": 123,
+                            "headBranch": "main",
+                            "headSha": head,
+                            "status": "completed",
+                            "conclusion": "success",
+                        }
+                    ],
+                    head,
+                ),
                 0,
             )
 
@@ -868,7 +880,15 @@ class CiStatusFreshnessTest(unittest.TestCase):
         import json
 
         head = "a" * 40
-        runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": head,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
 
         def runner(args):
             if args[:2] == ["git", "rev-parse"]:
@@ -921,8 +941,17 @@ class CiStatusFreshnessTest(unittest.TestCase):
         import json
 
         head = "c" * 40          # current commit, not green yet
-        green_sha = "a" * 40     # latest completed+success run (previous commit)
-        runs = [{"databaseId": 123, "headBranch": "main", "headSha": green_sha, "status": "completed", "conclusion": "success"}]
+        green_sha = "a" * 40
+        # latest completed+success run (previous commit)
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": green_sha,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
 
         def runner(args):
             if args[:2] == ["git", "rev-parse"]:
@@ -939,7 +968,14 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 encoding="utf-8",
             )
             (autonomy / "ci_status.json").write_text(
-                json.dumps({"workerId": 123, "headSha": green_sha, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": green_sha,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
                 encoding="utf-8",
             )
             self.assertEqual(mod.main(root=root, runner=runner), 0)
@@ -949,7 +985,15 @@ class CiStatusFreshnessTest(unittest.TestCase):
         import json
 
         head = "a" * 40
-        runs = [{"databaseId": 123, "headBranch": "main", "headSha": head, "status": "completed", "conclusion": "success"}]
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": head,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
 
         def runner(args):
             if args[:2] == ["git", "rev-parse"]:
@@ -967,7 +1011,14 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 encoding="utf-8",
             )
             (autonomy / "ci_status.json").write_text(
-                json.dumps({"workerId": 123, "headSha": head, "conclusion": "success", "timestamp": "2026-12-01T00:00:00Z"}),
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": head,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
                 encoding="utf-8",
             )
             self.assertEqual(mod.main(root=root, runner=runner), 0)
@@ -1008,10 +1059,20 @@ class RecordLatestGreenRunTest(unittest.TestCase):
 
         def fake_gh(args: list[str]) -> subprocess.CompletedProcess:
             self.assertIn("run list", args)
-            return subprocess.CompletedProcess(args=args, returncode=0, stdout=self._make_gh_json([older, latest]), stderr="")
+            return subprocess.CompletedProcess(
+                args=args,
+                returncode=0,
+                stdout=self._make_gh_json([older, latest]),
+                stderr="",
+            )
 
         def fake_git(args: list[str]) -> subprocess.CompletedProcess:
-            return subprocess.CompletedProcess(args=args, returncode=0, stdout=self._make_head(latest["headSha"]), stderr="")
+            return subprocess.CompletedProcess(
+                args=args,
+                returncode=0,
+                stdout=self._make_head(latest["headSha"]),
+                stderr="",
+            )
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1703,7 +1764,14 @@ class FunctionIndexGuardTest(unittest.TestCase):
     def test_fails_when_index_file_is_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self._write_source(Path(tmp), "# Functions\n")
-            result = run_guard(self.SCRIPT, Path(tmp), "--index", str(Path(tmp) / "docs" / "function_index.yaml"), "--source", str(Path(tmp) / "docs" / "FUNCTIONS.md"))
+            result = run_guard(
+                self.SCRIPT,
+                Path(tmp),
+                "--index",
+                str(Path(tmp) / "docs" / "function_index.yaml"),
+                "--source",
+                str(Path(tmp) / "docs" / "FUNCTIONS.md"),
+            )
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("function_index.yaml", result.stdout)
 
@@ -1968,7 +2036,11 @@ class DanglingLinksGuardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._setup_files(root, {
-                "guide.md": "See [GitHub](https://github.com/sxiii/chatplayground-app) and [API](https://api.example.com).\n",
+                "guide.md": (
+                    "See [GitHub]"
+                    "(https://github.com/sxiii/chatplayground-app) and "
+                    "[API](https://api.example.com).\n"
+                ),
             })
             result = subprocess.run(
                 ["python3", str(CI_CHECK_DANGLING_LINKS)],
@@ -2049,7 +2121,16 @@ class CiCheckEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
-            self._write(root, ".autonomy/ci_status.json", '{"workerId": "not-an-int", "headSha": "%s", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            self._write(
+                root,
+                ".autonomy/ci_status.json",
+                (
+                    '{"workerId": "not-an-int", "headSha": "%s", '
+                    '"conclusion": "success", '
+                    '"timestamp": "2026-12-03T02:11:41Z"}'
+                    % ("a" * 40)
+                ),
+            )
             result = subprocess.run(
                 ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
             )
@@ -2059,7 +2140,14 @@ class CiCheckEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
-            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "short", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}')
+            self._write(
+                root,
+                ".autonomy/ci_status.json",
+                (
+                    '{"workerId": 1, "headSha": "short", "conclusion": "success", '
+                    '"timestamp": "2026-12-03T02:11:41Z"}'
+                ),
+            )
             result = subprocess.run(
                 ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
             )
@@ -2069,7 +2157,14 @@ class CiCheckEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
-            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "passing", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            self._write(
+                root,
+                ".autonomy/ci_status.json",
+                (
+                    '{"workerId": 1, "headSha": "%s", "conclusion": "passing", '
+                    '"timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40)
+                ),
+            )
             result = subprocess.run(
                 ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
             )
@@ -2079,7 +2174,15 @@ class CiCheckEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
-            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "success", "timestamp": "not-a-timestamp"}' % ("a" * 40))
+            self._write(
+                root,
+                ".autonomy/ci_status.json",
+                (
+                    '{"workerId": 1, "headSha": "%s", "conclusion": "success", '
+                    '"timestamp": "not-a-timestamp"}'
+                    % ("a" * 40)
+                ),
+            )
             result = subprocess.run(
                 ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
             )
@@ -2089,7 +2192,14 @@ class CiCheckEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(root, ".autonomy/ci_status.md", "# CI Status\n")
-            self._write(root, ".autonomy/ci_status.json", '{"workerId": 1, "headSha": "%s", "conclusion": "success", "timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40))
+            self._write(
+                root,
+                ".autonomy/ci_status.json",
+                (
+                    '{"workerId": 1, "headSha": "%s", "conclusion": "success", '
+                    '"timestamp": "2026-12-03T02:11:41Z"}' % ("a" * 40)
+                ),
+            )
             result = subprocess.run(
                 ["python3", str(CI_CHECK_EVIDENCE)], cwd=root, capture_output=True, text=True,
             )
