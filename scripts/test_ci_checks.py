@@ -715,7 +715,13 @@ class PrePushHookTest(unittest.TestCase):
 
     def test_hook_blocks_push_with_stale_autonomy_evidence(self) -> None:
         """A push touching autonomy files whose recorded worker SHA lags the
-        latest green run must be blocked (vision item 318)."""
+        latest green run must be blocked locally (vision item 318).
+
+        The freshness guard is enforced locally before the push; on CI
+        workers (``GITHUB_ACTIONS=true``) it is skipped because CI records
+        the green run afterwards via ``record_latest_green_run.py``. This
+        test therefore clears ``GITHUB_ACTIONS`` to exercise the local path.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             root = Path(tmp)
@@ -735,21 +741,26 @@ class PrePushHookTest(unittest.TestCase):
                 }),
                 encoding="utf-8",
             )
-            (root / ".autonomy" / "last_run.md").write_text("# last run\n", encoding="utf-8")
+            (root / ".autonomy" / "last_run.md").write_text(
+                "# last run\n", encoding="utf-8"
+            )
             fake_gh = tmp / "gh"
             fake_gh.write_text(
                 "#!/usr/bin/env python3\n"
-                "import json\n"
-                "print(json.dumps([{\"databaseId\": 99999999999, "
-                "\"headBranch\": \"main\", "
-                "\"headSha\": \"aabbccddeeff0011223344556677889900aabbcc\", "
-                "\"status\": \"completed\", \"conclusion\": \"success\", "
-                "\"createdAt\": \"2026-12-05T14:00:00Z\"}]))\n",
+                "import json\\n"
+                "print(json.dumps([{\\\"databaseId\\\": 99999999999, "
+                "\\\"headBranch\\\": \\\"main\\\", "
+                "\\\"headSha\\\": \\\"aabbccddeeff0011223344556677889900aabbcc\\\", "
+                "\\\"status\\\": \\\"completed\\\", \\\"conclusion\\\": \\\"success\\\", "
+                "\\\"createdAt\\\": \\\"2026-12-05T14:00:00Z\\\"}]))\\n",
                 encoding="utf-8",
             )
             fake_gh.chmod(0o755)
             env = os.environ.copy()
             env["PATH"] = f"{tmp}{os.pathsep}{env['PATH']}"
+            # Clear GITHUB_ACTIONS so the local (pre-push) freshness guard
+            # runs instead of being bypassed as on CI workers.
+            env.pop("GITHUB_ACTIONS", None)
             result = subprocess.run(
                 [str(PRE_PUSH_HOOK),
                  str(root / ".autonomy" / "ci_status.md"),
