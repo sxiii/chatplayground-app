@@ -4,7 +4,7 @@
 
 format: function_index_v1
 source: docs/FUNCTIONS.md
-count: 69
+count: 72
 functions:
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
@@ -489,3 +489,24 @@ functions:
     description: ""
     source: heading
     line: 252
+  - section: 15
+    section_title: "Autonomy Evidence Update Order"
+    name: scripts/record_latest_green_run.py
+    signature: scripts/record_latest_green_run.py
+    description: ""
+    source: heading
+    line: 257
+  - section: 15
+    section_title: "Autonomy Evidence Update Order"
+    name: scripts/check_ci_status_freshness.py
+    signature: scripts/check_ci_status_freshness.py
+    description: ""
+    source: heading
+    line: 264
+  - section: 15
+    section_title: "Autonomy Evidence Update Order"
+    name: "Evidence update order (the contract)"
+    signature: ""
+    description: ""
+    source: heading
+    line: 271
