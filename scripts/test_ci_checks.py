@@ -2270,6 +2270,75 @@ class AllowlistNoDuplicatesTest(unittest.TestCase):
                 )
 
 
+class FunctionIndexTestCoverageAllowlistTest(unittest.TestCase):
+    """`ci_function_index_test_coverage_allowlist.txt` is shrink-only:
+
+    - no duplicate entries;
+    - every entry names a documented function in docs/function_index.yaml
+      (no orphan entries that cover nothing).
+    """
+
+    SCRIPT = CI_CHECK_FUNCTION_INDEX_TEST_COVERAGE
+
+    def _write_index(self, root: Path, content: str) -> Path:
+        idx = root / "docs" / "function_index.yaml"
+        idx.parent.mkdir(parents=True, exist_ok=True)
+        idx.write_text(content, encoding="utf-8")
+        return idx
+
+    def _write_allowlist(self, root: Path, content: str) -> Path:
+        al = root / "ci_function_index_test_coverage_allowlist.txt"
+        al.write_text(content, encoding="utf-8")
+        return al
+
+    def _index_with(self, *names: str) -> str:
+        lines = [
+            "format: function_index_v1",
+            "source: docs/FUNCTIONS.md",
+            f"count: {len(names)}",
+            "functions:",
+        ]
+        for i, n in enumerate(names, 1):
+            lines.extend(
+                [
+                    "  - section: 1",
+                    '    section_title: "S"',
+                    f"    name: {n}",
+                    f"    signature: \"{n}()\"",
+                    "    description: \"d\"",
+                    "    source: list",
+                    f"    line: {i}",
+                ]
+            )
+        return "\n".join(lines) + "\n"
+
+    def _run_with_fixtures(self, root: Path, index_names: tuple[str, ...], allowlist: str):
+        self._write_index(root, self._index_with(*index_names))
+        self._write_allowlist(root, allowlist)
+        (root / "app/src/test/java").mkdir(parents=True)
+        return run_guard(self.SCRIPT, root)
+
+    def test_fails_on_duplicate_allowlist_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self._run_with_fixtures(root, ("foo", "bar"), "foo\nbar\nfoo\n")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("duplicate", result.stdout.lower())
+
+    def test_fails_on_orphan_allowlist_entry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self._run_with_fixtures(root, ("foo",), "foo\nnotAFunction\n")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("notAFunction", result.stdout)
+
+    def test_passes_on_clean_allowlist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self._run_with_fixtures(root, ("foo", "bar"), "foo\nbar\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+
 class FunctionIndexTestCoverageGuardTest(unittest.TestCase):
     """`ci_check_function_index_test_coverage.py` must fail when a documented
     function has no unit test referencing it, and accept one that does."""

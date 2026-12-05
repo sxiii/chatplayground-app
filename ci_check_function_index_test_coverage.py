@@ -137,6 +137,17 @@ def load_allowlist(path: Path) -> set[str]:
     }
 
 
+def allowlist_raw_entries(path: Path) -> list[str]:
+    """Return non-comment allowlist lines preserving duplicates (for dup detection)."""
+    if not path.is_file():
+        return []
+    return [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+
+
 def main() -> int:
     args = sys.argv[1:]
     index_path = DEFAULT_INDEX
@@ -186,6 +197,27 @@ def main() -> int:
             "  `ci_function_index_test_coverage_allowlist.txt` when it is a\n"
             "  documented concept that does not need direct test coverage.\n"
         )
+        return 1
+
+    # Shrink-only enforcement: duplicates bypass the ratchet (a name twice is
+    # still just one exemption), and orphan entries exempt functions that do
+    # not exist — both silently weaken the guard. `load_allowlist` dedupes by
+    # definition, so duplicate detection uses raw preserved lines.
+    raw_entries = allowlist_raw_entries(allowlist_path)
+    duplicates = sorted({e for e in raw_entries if raw_entries.count(e) > 1})
+    if duplicates:
+        print("Duplicate entries in ci_function_index_test_coverage_allowlist.txt:")
+        for entry in duplicates:
+            print(f"  - {entry}")
+        print("Fix: remove duplicate lines so each exemption appears once.")
+        return 1
+
+    orphans = sorted(entry for entry in allowlist if entry not in tokens)
+    if orphans:
+        print("Orphan entries in ci_function_index_test_coverage_allowlist.txt (name no documented function):")
+        for entry in orphans:
+            print(f"  - {entry}")
+        print("Fix: remove entries that do not name a documented function; add real coverage instead.")
         return 1
 
     print("OK: every documented function is covered by at least one unit test or allowlisted.")
