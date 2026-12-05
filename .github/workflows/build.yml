@@ -130,6 +130,9 @@ jobs:
       - name: Verify Function Index Coverage (code → index)
         run: python3 ci_check_function_index_coverage.py
 
+      - name: Verify Function Index Test Coverage (index → tests)
+        run: python3 ci_check_function_index_test_coverage.py
+
       - name: Verify Public API Docs/KDoc Guard
         run: python3 ci_check_public_api_docs.py --allowlist ci_public_api_docs_allowlist.txt
 

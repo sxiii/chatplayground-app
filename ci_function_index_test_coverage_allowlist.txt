@@ -1,0 +1,41 @@
+# Baseline allowlist for ci_check_function_index_test_coverage.py
+#
+# Every name below is a function documented in docs/function_index.yaml that
+# currently has no unit test referencing it. The list is a SHRINK-ONLY ratchet:
+# delete a line as soon as the function gains test coverage, and never add a
+# line to silence a newly documented function — cover it with a test instead.
+# New names here mean the guard is being bypassed.
+#
+# Regenerate/inspect with: python3 ci_check_function_index_test_coverage.py
+#
+# Section labels / human-readable titles (not real functions):
+Behavior
+Find
+Plugin
+Ratchet
+Scope
+Search
+Testability
+Usage
+# Python CI scripts documented as section headings (no direct unit tests):
+check_changed_kotlin
+check_ci_status_freshness
+check_kotlin_style
+ci_check_function_index
+ci_check_function_index_coverage
+export_function_index
+# Partial heading/link tokens (not callable functions):
+githooks
+gradlew
+lintKotlin
+pre
+push
+py
+scripts
+# Real production functions without direct test references yet:
+authenticateWithBiometric
+isOnline
+observeNetworkState
+# Tokens from entry names with structure/backticks that don't map to tests:
+load(prefs)
+toggle(prefs)
