@@ -33,8 +33,13 @@ This document describes the core build, CI/CD, and application runtime functions
 
 ### `scripts/check_kotlin_style.py` (Final Newlines & Formatting Guard)
 - **Purpose:** Fast, pure-Python guard asserting every `.kt` file ends with exactly one newline, uses no tab indentation, and carries no trailing whitespace.
-- **Workflow Position:** Executed as an early-stage check alongside other Python-based style check and audit guards. In the CI pipeline, the exact checks and build steps follow the order: Style Check (`check_kotlin_style.py`) → Gradle Compile/Assemble → Unit Tests → Formatting/Linting (`lintKotlin` and `lint`), ensuring syntax/style errors fail the build within seconds before expensive Android compile or Gradle tasks run.
+- **Workflow Position:** Executed as an early-stage check alongside other Python-based style check and audit guards. In the CI pipeline, the exact checks and build steps follow the order: Style Check (`check_kotlin_style.py`, `check_python_style.py`) → Gradle Compile/Assemble → Unit Tests → Formatting/Linting (`lintKotlin` and `lint`), ensuring syntax/style errors fail the build within seconds before expensive Android compile or Gradle tasks run.
 - **Self-Test:** Includes a multiline-expression-wrapping heuristic and an unused-import heuristic. The unused-import check deliberately exempts Kotlin names consumed implicitly by operator/delegate syntax (for example `getValue`, `setValue`, and `plus`); `--fix` must preserve these imports because their names do not appear at call sites.
+
+### `scripts/check_python_style.py` (Python Style Guard)
+- **Purpose:** Fast, pure-Python guard asserting every `.py` file under `scripts/` ends with a newline, uses no trailing whitespace, stays within 120-char lines, compiles cleanly, and has no duplicate top-level imports.
+- **Workflow Position:** Runs alongside `check_kotlin_style.py` as an early-stage style check before Gradle tasks in CI.
+- **Self-Test:** `PythonStyleGuardTest` in `scripts/test_ci_checks.py` covers syntax errors, trailing whitespace, line length, clean files, duplicate top-level imports, and that the build workflow and `.githooks/pre-push` both run the guard.
 
 ### `.githooks/pre-push` (Scoped Push Guard)
 - **Purpose:** Before a push, runs the Kotlin style guard and `git diff --check` over the same changed Kotlin file list, blocking trailing whitespace or tab-indentation regressions without inspecting unrelated working-tree changes.

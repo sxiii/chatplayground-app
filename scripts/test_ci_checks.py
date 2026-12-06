@@ -529,6 +529,14 @@ class PythonStyleGuardTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("line too long", result.stdout + result.stderr)
 
+    def test_fails_on_duplicate_imports(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(tmp_path, "scripts/bad.py", "import os\nimport os\n")
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("duplicate-import", result.stdout + result.stderr)
+
     def test_passes_on_clean_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

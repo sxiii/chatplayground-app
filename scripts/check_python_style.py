@@ -51,7 +51,18 @@ def check(path: Path) -> list[str]:
 
     text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()
+    seen_imports: set[str] = set()
     for lineno, line in enumerate(lines, start=1):
+        if line and line[0] in " \t":
+            continue
+        stripped = line.strip()
+        if stripped.startswith("import ") or stripped.startswith("from "):
+            if stripped in seen_imports:
+                problems.append(
+                    f"standard:duplicate-import — line {lineno} is duplicate import: {stripped}"
+                )
+            else:
+                seen_imports.add(stripped)
         if line != line.rstrip():
             problems.append(
                 f"standard:no-trailing-spaces — line {lineno} has trailing whitespace"
