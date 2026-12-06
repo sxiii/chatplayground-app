@@ -1700,6 +1700,26 @@ class CheckChangedPythonTrackedTest(unittest.TestCase):
         )
 
 
+class CheckChangedKotlinTrackedTest(unittest.TestCase):
+    """`scripts/check_changed_kotlin.py` must be tracked in git so the worker
+    checkout never lacks it (vision #371 / #376). Worker run 47430038270
+    failed because a needed guard script was untracked and absent from the
+    checkout; the same class of failure could hit `check_changed_kotlin.py`.
+    """
+
+    def test_check_changed_kotlin_is_tracked_in_git(self) -> None:
+        result = subprocess.run(
+            ["git", "ls-files", "scripts/check_changed_kotlin.py"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "scripts/check_changed_kotlin.py", result.stdout,
+            "scripts/check_changed_kotlin.py is not tracked in git; the "
+            "worker checkout will lack it and the changed-Kotlin gate will fail.",
+        )
+
+
 class FunctionIndexExportGuardTest(unittest.TestCase):
     """`scripts/export_function_index.py` must parse FUNCTIONS.md and produce YAML."""
 
