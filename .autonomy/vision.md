@@ -709,3 +709,8 @@ while keeping the main content in a WebView.
 - 380. **[LOW] Add self-test proving `scripts/check_python_style.py` rejects duplicate imports where one is lazy inside a function**: the column-zero scope means `import os` at module top plus `import os` inside `def f():` should be accepted (intentional lazy import). Add two cases to `PythonStyleGuardTest` in `scripts/test_ci_checks.py`: (a) duplicate top-level import → exit 1; (b) same import once top-level, once inside a function → exit 0. Regression-proofs the scope decision.
 - 381. **[MEDIUM] `ci_check_function_index_test_coverage.py` allowlist has no orphan/duplicate enforcement**: shrink-only allowlists can rot silently — an entry for a function that no longer exists in `docs/function_index.yaml` weakens the guard without failing it. Acceptance: `FunctionIndexTestCoverageAllowlistTest` rejects orphan entries (name not present in index) and duplicate entries; run on the committed tree must be green.
 
+## Next Improvement Suggestions (2026-12-06, current cycle)
+
+- 382. **[MEDIUM] Add automated integration test for `WebViewConfigurator` headers and security settings**: implement an instrumented test (`androidTest`) that spins up a real `WebView` instance and asserts that custom headers, user-agent overrides, and storage/geolocation settings configured via `WebViewConfigurator` take effect correctly.
+- 383. **[LOW] Refactor `scripts/test_ci_checks.py` into a modular package under `scripts/tests/`**: split the monolithic 1600+ line test suite into smaller domain modules (e.g., `test_ci_status.py`, `test_function_index.py`, `test_python_style.py`, `test_hooks.py`) to improve readability and allow targeted test execution as the suite grows past 140 self-tests.
+
