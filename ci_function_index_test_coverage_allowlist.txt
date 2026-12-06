@@ -41,3 +41,4 @@ observeNetworkState
 # Tokens from entry names with structure/backticks that don't map to tests:
 load(prefs)
 toggle(prefs)
+test_ci_checks
