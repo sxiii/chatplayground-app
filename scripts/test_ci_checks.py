@@ -632,6 +632,13 @@ class PythonStyleChangedFilesGuardTest(unittest.TestCase):
 PRE_PUSH_HOOK = REPO_ROOT / ".githooks" / "pre-push"
 PRE_COMMIT_HOOK = REPO_ROOT / ".githooks" / "pre-commit"
 
+PRE_PUSH_HOOK_ACTIVE = os.environ.get("PRE_PUSH_HOOK_ACTIVE") == "1"
+
+
+@unittest.skipIf(
+    PRE_PUSH_HOOK_ACTIVE,
+    "skip when invoked by the pre-push hook itself (mutual exclusion to avoid recursion/fork bomb)",
+)
 class PrePushHookTest(unittest.TestCase):
     """The ``.githooks/pre-push`` hook must block pushes that violate Kotlin style."""
 
@@ -649,15 +656,22 @@ class PrePushHookTest(unittest.TestCase):
             self.assertIn("final-newline", result.stdout.lower())
 
     def test_hook_allows_clean_files(self) -> None:
+        """A committed .kt file with valid style must cause exit zero."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             good = tmp_path / "Good.kt"
-            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            good.write_text("class Good {\n    val x = 1}\n", encoding="utf-8")
+            passing_script = tmp_path / "passing_checks.py"
+            passing_script.write_text(
+                "import sys\nprint('CI checks passed')\nsys.exit(0)\n",
+                encoding="utf-8",
+            )
             fake_git = tmp_path / "git"
             fake_git.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             fake_git.chmod(0o755)
             env = os.environ.copy()
             env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            env["PRE_PUSH_CI_CHECKS_SCRIPT"] = str(passing_script)
             result = subprocess.run(
                 [str(PRE_PUSH_HOOK), str(good)],
                 cwd=str(REPO_ROOT),
@@ -672,7 +686,7 @@ class PrePushHookTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             good = tmp_path / "Good.kt"
-            good.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            good.write_text("class Good {\n    val x = 1}\n", encoding="utf-8")
             log = tmp_path / "git-args.txt"
             fake_git = tmp_path / "git"
             fake_git.write_text(
@@ -682,8 +696,14 @@ class PrePushHookTest(unittest.TestCase):
                 encoding="utf-8",
             )
             fake_git.chmod(0o755)
+            passing_script = tmp_path / "passing_checks.py"
+            passing_script.write_text(
+                "import sys\nprint('CI checks passed')\nsys.exit(0)\n",
+                encoding="utf-8",
+            )
             env = os.environ.copy()
             env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            env["PRE_PUSH_CI_CHECKS_SCRIPT"] = str(passing_script)
             result = subprocess.run(
                 [str(PRE_PUSH_HOOK), str(good)],
                 cwd=str(REPO_ROOT),
@@ -916,6 +936,23 @@ class PrePushHookTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             finally:
                 good_kt.unlink(missing_ok=True)
+
+    def test_pre_push_hook_active_skips_self_tests(self) -> None:
+        """When PRE_PUSH_HOOK_ACTIVE=1, test_ci_checks.py must skip
+        PrePushHookTest tests to avoid recursion with the pre-push hook."""
+        env = os.environ.copy()
+        env["PRE_PUSH_HOOK_ACTIVE"] = "1"
+        result = subprocess.run(
+            [PY, str(REPO_ROOT / "scripts" / "test_ci_checks.py"), "-v"],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=str(REPO_ROOT),
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        combined = (result.stdout + result.stderr).lower()
+        self.assertIn("skip", combined)
 
 
 class PreCommitHookTest(unittest.TestCase):

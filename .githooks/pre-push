@@ -119,11 +119,17 @@ def main(argv: list[str]) -> int:
     ci_cmd = [sys.executable, ci_checks_script]
     if ci_checks_script == str(ROOT / "scripts" / "test_ci_checks.py"):
         ci_cmd.append("-q")
+    # Prevent recursion: when the pre-push hook invokes test_ci_checks.py,
+    # that suite must not re-enter PrePushHookTest (which calls this hook
+    # again → fork bomb). Skip those self-tests under mutual exclusion.
+    env_for_ci = os.environ.copy()
+    env_for_ci["PRE_PUSH_HOOK_ACTIVE"] = "1"
     result = subprocess.run(
         ci_cmd,
         capture_output=True,
         text=True,
         cwd=str(ROOT),
+        env=env_for_ci,
     )
     if result.returncode != 0:
         if result.stdout:
