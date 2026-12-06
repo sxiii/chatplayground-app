@@ -843,6 +843,80 @@ class PrePushHookTest(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_hook_blocks_push_when_ci_checks_fail(self) -> None:
+        # RED for vision item 392: pre-push must block when
+        # scripts/test_ci_checks.py exits non-zero.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            failing_script = tmp_path / "failing_checks.py"
+            failing_script.write_text(
+                "import sys\nprint('CI checks failed')\nsys.exit(1)\n",
+                encoding="utf-8",
+            )
+            # .kt file must live inside the repo so `git diff --check` (run by
+            # pre-push after CI checks) accepts it — see pre-push main().
+            good_kt = REPO_ROOT / "Good.kt"
+            good_kt.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            env = os.environ.copy()
+            env["PRE_PUSH_CI_CHECKS_SCRIPT"] = str(failing_script)
+            try:
+                result = subprocess.run(
+                    [str(PRE_PUSH_HOOK), str(good_kt)],
+                    cwd=str(REPO_ROOT),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("ci checks", (result.stdout + result.stderr).lower())
+            finally:
+                good_kt.unlink(missing_ok=True)
+
+    def test_hook_allows_push_when_ci_checks_pass(self) -> None:
+        # GREEN target for vision item 392: pre-push allows push when tests pass.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            passing_script = tmp_path / "passing_checks.py"
+            passing_script.write_text(
+                "import sys\nprint('CI checks passed')\nsys.exit(0)\n",
+                encoding="utf-8",
+            )
+            good_kt = REPO_ROOT / "Good.kt"
+            good_kt.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            env = os.environ.copy()
+            env["PRE_PUSH_CI_CHECKS_SCRIPT"] = str(passing_script)
+            try:
+                result = subprocess.run(
+                    [str(PRE_PUSH_HOOK), str(good_kt)],
+                    cwd=str(REPO_ROOT),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            finally:
+                good_kt.unlink(missing_ok=True)
+
+    def test_hook_runs_real_ci_checks_by_default(self) -> None:
+        # Default behavior invokes scripts/test_ci_checks.py at repo root.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            good_kt = REPO_ROOT / "Good.kt"
+            good_kt.write_text("class Good {\n    val x = 1\n}\n", encoding="utf-8")
+            env = os.environ.copy()
+            env.pop("PRE_PUSH_CI_CHECKS_SCRIPT", None)
+            try:
+                result = subprocess.run(
+                    [str(PRE_PUSH_HOOK), str(good_kt)],
+                    cwd=str(REPO_ROOT),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            finally:
+                good_kt.unlink(missing_ok=True)
+
 
 class PreCommitHookTest(unittest.TestCase):
     """The ``.githooks/pre-commit`` hook must block commits that violate Kotlin style."""

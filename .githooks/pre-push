@@ -113,6 +113,29 @@ def main(argv: list[str]) -> int:
     root = Path.cwd()
     files = collect_changed_files(argv)
 
+    # Run scripts/test_ci_checks.py by default, or the override script from env
+    ci_checks_script = os.environ.get("PRE_PUSH_CI_CHECKS_SCRIPT", str(ROOT / "scripts" / "test_ci_checks.py"))
+    # We pass -q to pytest / python script to be quiet and fast if it is the real python test suite
+    ci_cmd = [sys.executable, ci_checks_script]
+    if ci_checks_script == str(ROOT / "scripts" / "test_ci_checks.py"):
+        ci_cmd.append("-q")
+    result = subprocess.run(
+        ci_cmd,
+        capture_output=True,
+        text=True,
+        cwd=str(ROOT),
+    )
+    if result.returncode != 0:
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        print(
+            "pre-push hook: CI checks self-test suite failed — push blocked.",
+            file=sys.stderr,
+        )
+        return 1
+
     # Autonomy status files must always be committed together so they never
     # drift out of sync.
     touched_autonomy = [f for f in files if Path(f).name in AUTONOMY_STATUS_FILES]
