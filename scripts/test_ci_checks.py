@@ -537,6 +537,18 @@ class PythonStyleGuardTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("duplicate-import", result.stdout + result.stderr)
 
+    def test_allows_lazy_import_inside_function_when_also_at_top_level(self) -> None:
+        """Column-zero scope allows intentional lazy imports inside functions."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            write_file(
+                tmp_path,
+                "scripts/good.py",
+                "import os\n\n\ndef f() -> str:\n    import os\n    return os.getcwd()\n",
+            )
+            result = run_guard(CHECK_PYTHON_STYLE, tmp_path)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_passes_on_clean_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

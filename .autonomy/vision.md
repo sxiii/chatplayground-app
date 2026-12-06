@@ -714,3 +714,9 @@ while keeping the main content in a WebView.
 - 382. **[MEDIUM] Add automated integration test for `WebViewConfigurator` headers and security settings**: implement an instrumented test (`androidTest`) that spins up a real `WebView` instance and asserts that custom headers, user-agent overrides, and storage/geolocation settings configured via `WebViewConfigurator` take effect correctly.
 - 383. **[LOW] Refactor `scripts/test_ci_checks.py` into a modular package under `scripts/tests/`**: split the monolithic 1600+ line test suite into smaller domain modules (e.g., `test_ci_status.py`, `test_function_index.py`, `test_python_style.py`, `test_hooks.py`) to improve readability and allow targeted test execution as the suite grows past 140 self-tests.
 
+## Next Improvement Suggestions (open)
+
+- 384. **[LOW] Document `check_python_style.py` lazy-import scope in `docs/FUNCTIONS.md`**: the column-zero scope means `import os` at module top plus `import os` inside `def f():` is accepted (intentional lazy import). Add a note explaining the design decision so future contributors don't weaken it to whole-file dedup.
+- 385. **[LOW] Add `check_python_style.py --fix` for duplicate imports**: `fix()` should remove duplicate import lines (mirroring unused-import removal in Kotlin's `--fix`), so one command repairs both formatting and duplicate-import violations.
+- 386. **[LOW] Regenerate-then-diff guard for `docs/function_index.yaml`** (item 347 / item 379): wire `python3 scripts/export_function_index.py docs/FUNCTIONS.md /tmp/fresh.yaml && diff docs/function_index.yaml /tmp/fresh.yaml` into CI so structural drift (renamed/re-added function with same count) fails CI, not just count drift.
+
