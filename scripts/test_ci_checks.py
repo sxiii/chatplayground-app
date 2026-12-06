@@ -3130,5 +3130,71 @@ class FunctionIndexCoverageAllowlistOrphanTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
 
+class FastModeTest(unittest.TestCase):
+    """``--fast`` must run a lightweight subset of guards and exit 0 on a
+    clean tree, so interactive development doesn't wait on the full suite."""
+
+    def test_fast_flag_is_accepted_and_exits_zero_on_clean_tree(self) -> None:
+        result = subprocess.run(
+            [PY, str(REPO_ROOT / "scripts" / "test_ci_checks.py"), "--fast"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_fast_mode_exits_nonzero_when_a_fast_guard_fails(self) -> None:
+        """A fast guard that finds a real violation must still fail fast."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "bad.py").write_text("import os\nimport os\nx = 1\n", encoding="utf-8")
+            result = subprocess.run(
+                [PY, str(REPO_ROOT / "scripts" / "test_ci_checks.py"), "--fast", str(tmp / "bad.py")],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+
+
+FAST_GUARDS = ("scripts/check_python_style.py",)
+
+
+def run_fast_guard(script: Path, files: list[str]) -> int:
+    """Run one fast guard over the given files; return its exit code."""
+    result = subprocess.run(
+        [PY, str(script), *files] if files else [PY, str(script)],
+        capture_output=True,
+        text=True,
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    return result.returncode
+
+
+def run_fast_mode(argv: list[str]) -> int:
+    """Run the lightweight subset of guards (syntax + Python style) only.
+
+    Used during interactive development so a fast failure surfaces in seconds
+    instead of minutes. Returns the combined exit code (0 = all fast guards
+    clean, non-zero = any fast guard found a violation).
+    """
+    # Strip any file args that look like test names for the fast path; the
+    # fast mode checks real files, not unittest selectors.
+    files = [a for a in argv if a not in ("--fast",) and not a.startswith("-")]
+    code = 0
+    for guard in FAST_GUARDS:
+        guard_path = REPO_ROOT / guard
+        if not guard_path.exists():
+            print(f"fast mode: guard not found: {guard}", file=sys.stderr)
+            code = 1
+            continue
+        if run_fast_guard(guard_path, files) != 0:
+            code = 1
+    return code
+
+
 if __name__ == "__main__":
+    if "--fast" in sys.argv:
+        sys.exit(run_fast_mode(sys.argv[1:]))
     unittest.main(verbosity=2)

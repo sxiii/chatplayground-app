@@ -41,6 +41,12 @@ This document describes the core build, CI/CD, and application runtime functions
 - **Workflow Position:** Runs alongside `check_kotlin_style.py` as an early-stage style check before Gradle tasks in CI.
 - **Self-Test:** `PythonStyleGuardTest` in `scripts/test_ci_checks.py` covers syntax errors, trailing whitespace, line length, clean files, duplicate top-level imports, and that the build workflow and `.githooks/pre-push` both run the guard.
 
+### `scripts/test_ci_checks.py` (CI Guard Self-Test Runner)
+
+- **Purpose:** Runs the repository's Python CI guard self-tests (`scripts/*.py` guards plus Kotlin/Python style guards) to prove each guard discriminates between known-good and known-bad fixtures rather than silently always passing or always failing. Runs locally in seconds — no Gradle, Java, network, or Android SDK required — and is used by `.githooks/pre-push` and CI step "Verify CI Checks Reject Bad Input".
+- **Usage:** `python3 scripts/test_ci_checks.py` runs the full suite; `python3 scripts/test_ci_checks.py --fast` runs only the lightweight fast guards (currently `scripts/check_python_style.py`) so interactive development gets a sub-second failure surface instead of waiting on the full suite. Positional test-name selectors are passed through to `unittest`.
+- **Self-Test:** `FastModeTest` covers `--fast` accepting the flag and exiting 0 on a clean tree, and exiting non-zero when a fast guard finds a real violation (duplicate top-level import).
+
 ### `.githooks/pre-push` (Scoped Push Guard)
 - **Purpose:** Before a push, runs the Kotlin style guard and `git diff --check` over the same changed Kotlin file list, blocking trailing whitespace or tab-indentation regressions without inspecting unrelated working-tree changes.
 - **Activation:** `git config core.hooksPath .githooks`.
