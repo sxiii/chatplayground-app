@@ -4,7 +4,7 @@
 
 format: function_index_v1
 source: docs/FUNCTIONS.md
-count: 72
+count: 73
 functions:
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
@@ -15,498 +15,505 @@ functions:
     line: 34
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
+    name: scripts/check_python_style.py
+    signature: scripts/check_python_style.py
+    description: ""
+    source: heading
+    line: 39
+  - section: 1
+    section_title: "Build Functions (GitHub Actions CI/CD)"
     name: ".githooks/pre-push"
     signature: ".githooks/pre-push"
     description: ""
     source: heading
-    line: 39
+    line: 44
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
     name: scripts/check_ci_status_freshness.py
     signature: scripts/check_ci_status_freshness.py
     description: ""
     source: heading
-    line: 44
+    line: 49
   - section: 1
     section_title: "Build Functions (GitHub Actions CI/CD)"
     name: scripts/check_changed_kotlin.py
     signature: scripts/check_changed_kotlin.py
     description: ""
     source: heading
-    line: 50
+    line: 55
   - section: 3
     section_title: "Application Runtime Functions"
     name: saveCachedResponse
     signature: "saveCachedResponse(url: String, data: String)"
     description: "Caches response data for offline access in app cache storage."
     source: list
-    line: 62
+    line: 67
   - section: 3
     section_title: "Application Runtime Functions"
     name: getCachedResponse
     signature: "getCachedResponse(url: String): String?"
     description: "Retrieves cached content when network connection is unavailable."
     source: list
-    line: 63
+    line: 68
   - section: 3
     section_title: "Application Runtime Functions"
     name: clearCache
     signature: clearCache()
     description: "Clears stored offline cache entries. (Now part of unified `DataClearer`)."
     source: list
-    line: 64
+    line: 69
   - section: 3
     section_title: "Application Runtime Functions"
     name: handleTokenRefresh
     signature: "handleTokenRefresh(token: String)"
     description: "Registers and updates Firebase Cloud Messaging (FCM) device tokens."
     source: list
-    line: 67
+    line: 72
   - section: 3
     section_title: "Application Runtime Functions"
     name: displayNotification
     signature: "displayNotification(title: String, body: String)"
     description: "Displays push notifications in the notification tray when received."
     source: list
-    line: 68
+    line: 73
   - section: 3
     section_title: "Application Runtime Functions"
     name: isOnline
     signature: "isOnline(): Boolean"
     description: "Checks the active network capabilities for an available Internet transport (cellular, Wi-Fi, Ethernet)."
     source: list
-    line: 71
+    line: 76
   - section: 3
     section_title: "Application Runtime Functions"
     name: observeNetworkState
     signature: "observeNetworkState(callback: (Boolean) -> Unit)"
     description: "Registers a `ConnectivityManager.NetworkCallback` to stream online/offline network transitions in real-time. Overrides `onCapabilitiesChanged` to refresh validation (detecting captive portals) and `onUnavailable` to handle default-network loss."
     source: list
-    line: 72
+    line: 77
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Loading Indicator"
     signature: ""
     description: "A `ProgressBar` overlay visible during page loads."
     source: list
-    line: 75
+    line: 80
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Offline Fallback"
     signature: ""
     description: "Overrides `onReceivedError` to load `offline.html` when a main-frame network error occurs."
     source: list
-    line: 76
+    line: 81
   - section: 3
     section_title: "Application Runtime Functions"
     name: "External Browser"
     signature: ""
     description: "Menu option to open current URL in the system browser."
     source: list
-    line: 77
+    line: 82
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Safe Link Interception"
     signature: ""
     description: "`shouldOverrideUrlLoading` intercepts non-HTTP/HTTPS schemes (`mailto:`, `tel:`) to launch system intents."
     source: list
-    line: 78
+    line: 83
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Custom Tabs for External Links"
     signature: ""
     description: "User-initiated off-domain `http`/`https` links open in a secure Custom Tab with app-themed chrome."
     source: list
-    line: 79
+    line: 84
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Unified Data Clearing"
     signature: ""
     description: "`action_clear_all_data` menu option delegates to `DataClearer` to wipe all caches, cookies, WebStorage (localStorage/sessionStorage), and SharedPreferences, then reset in-memory desktop mode and AppLock state. `DataClearer.webStorageDeleter` is an injectable seam (defaults to `WebStorage.getInstance().deleteAllData()`) so the clearing call can be unit-tested under Robolectric, whose `ShadowWebStorage` returns a stub with no observable state. `DataClearer.clearingStepObserver` is a test-only nullable callback seam that records the documented order without changing production behavior: offline cache, WebView cache, cookies, WebStorage, preferences, desktop mode, then AppLock."
     source: list
-    line: 80
+    line: 85
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Theme Selection"
     signature: ""
     description: "Interactive dialog for Light/Dark/System themes, persisted in `theme_prefs`."
     source: list
-    line: 81
+    line: 86
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Back-Button History Navigation"
     signature: ""
     description: "`OnBackPressedCallback` navigates `webView.goBack()` while history exists."
     source: list
-    line: 82
+    line: 87
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Lifecycle Teardown"
     signature: ""
     description: "`onDestroy` detaches the WebView before calling `destroy()` to safely release the renderer binding."
     source: list
-    line: 83
+    line: 88
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Download Handling"
     signature: ""
     description: "Sets a `DownloadListener` delegating to system `DownloadManager`."
     source: list
-    line: 84
+    line: 89
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Download Notifications"
     signature: ""
     description: "`DownloadNotifier` sends system notifications on download start and completion."
     source: list
-    line: 85
+    line: 90
   - section: 3
     section_title: "Application Runtime Functions"
     name: Search/Find
     signature: ""
     description: "`findText` and `findNext` methods wrap `WebView.findAllAsync` and `WebView.findNext`."
     source: list
-    line: 86
+    line: 91
   - section: 3
     section_title: "Application Runtime Functions"
     name: configure
     signature: "configure(webView: WebView)"
     description: "Applies app-wide policy: JavaScript enabled, DOM storage enabled, Mixed Content `NEVER_ALLOW`, local file/content access disabled, and custom User-Agent (`ChatPlayground/1.0`)."
     source: list
-    line: 89
+    line: 94
   - section: 3
     section_title: "Application Runtime Functions"
     name: ImmersiveModeState.load/toggle
     signature: ImmersiveModeState.load/toggle
     description: "Pure-JVM state manager loading and persisting the user's immersive-mode choice in `immersive_mode_prefs`."
     source: list
-    line: 92
+    line: 97
   - section: 3
     section_title: "Application Runtime Functions"
     name: ImmersiveModeWindowAdapter.apply
     signature: ImmersiveModeWindowAdapter.apply
     description: "Thin Android window-insets adapter implementing `ImmersiveModeState.WindowApplier` using `WindowInsetsControllerCompat` to hide or show system bars; transient bars remain available with an edge swipe."
     source: list
-    line: 93
+    line: 98
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Menu integration"
     signature: ""
     description: "`action_toggle_immersive_mode` toggles the persisted state, applies it immediately via `ImmersiveModeState.applyTo`, and updates the menu title. The adapter seam allows full testability without a real window."
     source: list
-    line: 94
+    line: 99
   - section: 3
     section_title: "Application Runtime Functions"
     name: applyDesktopMode
     signature: "applyDesktopMode(enabled: Boolean)"
     description: "DERIVES User-Agent and viewport settings (`useWideViewPort`, `loadWithOverviewMode`) for a desktop-like browsing experience."
     source: list
-    line: 97
+    line: 102
   - section: 3
     section_title: "Application Runtime Functions"
     name: Integration
     signature: ""
     description: "Toggled via menu; persisted in `desktop_mode_prefs`; applied in `onCreate` before any load."
     source: list
-    line: 98
+    line: 103
   - section: 3
     section_title: "Application Runtime Functions"
     name: shouldIntercept
     signature: "shouldIntercept(url: String): Boolean"
     description: "Pure-JVM filter blocking known ad/tracker hosts (Google Ads, DoubleClick, Facebook Net) via `shouldInterceptRequest`. Host matching is case-insensitive and ignores ports/queries."
     source: list
-    line: 101
+    line: 106
   - section: 3
     section_title: "Application Runtime Functions"
     name: configure
     signature: "configure(debugBuild: Boolean)"
     description: "Enables `setWebContentsDebuggingEnabled(true)` only for debug builds."
     source: list
-    line: 104
+    line: 109
   - section: 3
     section_title: "Application Runtime Functions"
     name: isInAppUrl
     signature: "isInAppUrl(url: String?): Boolean"
     description: "Predicate for `chatplayground.ai` hosts."
     source: list
-    line: 107
+    line: 112
   - section: 3
     section_title: "Application Runtime Functions"
     name: isExternalWebUrl
     signature: "isExternalWebUrl(url: String?): Boolean"
     description: "Predicate for other web links (destined for Custom Tabs)."
     source: list
-    line: 108
+    line: 113
   - section: 3
     section_title: "Application Runtime Functions"
     name: "`putString` / `getString`"
     signature: ""
     description: "Encrypted persistence using `EncryptedSharedPreferences` (AES-256-GCM)."
     source: list
-    line: 111
+    line: 116
   - section: 3
     section_title: "Application Runtime Functions"
     name: authenticateWithBiometric
     signature: authenticateWithBiometric
     description: "Displays system biometric prompt."
     source: list
-    line: 112
+    line: 117
   - section: 3
     section_title: "Application Runtime Functions"
     name: getStringWithBiometric
     signature: getStringWithBiometric
     description: "Decrypts value only after successful biometric authentication."
     source: list
-    line: 113
+    line: 118
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Startup Gate"
     signature: ""
     description: "If `enabled`, gates the initial `webView.loadUrl` behind a successful biometric `unlock()`. Unlocked state persists for the process life."
     source: list
-    line: 116
+    line: 121
   - section: 3
     section_title: "Application Runtime Functions"
     name: isImmersive
     signature: isImmersive
     description: "State indicating whether fullscreen immersive mode is enabled."
     source: list
-    line: 119
+    line: 124
   - section: 3
     section_title: "Application Runtime Functions"
     name: "`load(prefs)` / `toggle(prefs)`"
     signature: ""
     description: "Pure-JVM decision layer reading and persisting the `immersive_mode` preference so the choice survives activity recreation."
     source: list
-    line: 120
+    line: 125
   - section: 3
     section_title: "Application Runtime Functions"
     name: WindowApplier
     signature: WindowApplier
     description: "Nested functional interface inside `ImmersiveModeState` (`fun apply(immersive: Boolean)`). It is the seam that decouples the pure state/persistence layer from the Android window API, so the state and its application rules are unit-testable without a device or shadow plumbing."
     source: list
-    line: 121
+    line: 126
   - section: 3
     section_title: "Application Runtime Functions"
     name: ImmersiveModeWindowAdapter.apply
     signature: "ImmersiveModeWindowAdapter.apply(window, immersive)"
     description: "The production implementation of `WindowApplier`; uses `WindowInsetsControllerCompat` to hide/show system bars, with transient bars available through an edge swipe."
     source: list
-    line: 122
+    line: 127
   - section: 3
     section_title: "Application Runtime Functions"
     name: Integration
     signature: ""
     description: "`MainActivity` restores the persisted setting in `onCreate` before the first page load and applies it through the seam; the menu toggles it and updates between \"Enter Immersive Mode\" and \"Exit Immersive Mode\"."
     source: list
-    line: 123
+    line: 128
   - section: 3
     section_title: "Application Runtime Functions"
     name: "Instrumentation coverage"
     signature: ""
     description: "`ImmersiveModeWindowAdapterInstrumentedTest` applies both states to a real activity window and verifies the insets controller uses transient-by-swipe behavior while hiding and restoring system bars."
     source: list
-    line: 124
+    line: 129
   - section: 3
     section_title: "Application Runtime Functions"
     name: resolve
     signature: "resolve(url: String?): String?"
     description: "Maps incoming deep link Intents (scheme `chatplayground://` or `https://chatplayground.ai`) to canonical WebView URLs."
     source: list
-    line: 127
+    line: 132
   - section: 3
     section_title: "Application Runtime Functions"
     name: getOrigins
     signature: getOrigins(callback)
     description: "Fetches a map of origins (e.g., `https://chatplayground.ai`) that have stored data (localStorage/IndexedDB) and their usage."
     source: list
-    line: 130
+    line: 135
   - section: 3
     section_title: "Application Runtime Functions"
     name: deleteOrigin
     signature: deleteOrigin(origin)
     description: "Clears all WebStorage for a specific origin."
     source: list
-    line: 131
+    line: 136
   - section: 3
     section_title: "Application Runtime Functions"
     name: deleteAllData
     signature: deleteAllData()
     description: "Clears WebStorage for all origins (delegated to by `DataClearer`)."
     source: list
-    line: 132
+    line: 137
   - section: 3
     section_title: "Application Runtime Functions"
     name: showSiteDataManagementDialog
     signature: showSiteDataManagementDialog(activity)
     description: "Displays an interactive dialog listing origins with data, allowing per-site or global clearing. After a single-origin deletion, it re-fetches origins and refreshes the dialog so the cleared origin disappears immediately; when no origins remain, the empty-state message dialog is shown."
     source: list
-    line: 133
+    line: 138
   - section: 3
     section_title: "Application Runtime Functions"
     name: Testability
     signature: ""
     description: "Uses injectable seams (`originFetcher`, `originDeleter`, `allDataDeleter`) so the UI and logic can be verified under Robolectric where the real `WebStorage` is a stub."
     source: list
-    line: 134
+    line: 139
   - section: 4
     section_title: "Code Formatting Enforcement (CI)"
     name: Plugin
     signature: ""
     description: "`org.jmailen.kotlinter` version `4.3.0`."
     source: list
-    line: 139
+    line: 144
   - section: 4
     section_title: "Code Formatting Enforcement (CI)"
     name: "./gradlew :app:lintKotlin"
     signature: "./gradlew :app:lintKotlin"
     description: "Verifies Kotlin source formatting for `src/main` and `src/test`."
     source: list
-    line: 140
+    line: 145
   - section: 5
     section_title: "WebView Asset Interception (`AssetRequestHandler`)"
     name: assetPathFor
     signature: "assetPathFor(url: String): String?"
     description: "Maps `file:///android_asset/<path>` to bundled assets (`offline.html`). Intercepted in `shouldInterceptRequest` to serve bytes directly from the APK."
     source: list
-    line: 143
+    line: 148
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: "Retry Budget"
     signature: ""
     description: "Exponential backoff retry (default 3 retries) for main-frame load failures. Reset on successful commit or new Intent. Sub-frame failures never retry."
     source: list
-    line: 146
+    line: 151
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: backoffDelayMs
     signature: backoffDelayMs()
     description: "Returns `baseDelayMs * 2^retryCount` for the next retry, clamped at `maxDelayMs`. Defaults: `baseDelayMs = 1000`, `maxDelayMs = 60000`. (See `NavigationRetryPolicyTest` for executable fixtures and cap assertions)."
     source: list
-    line: 147
+    line: 152
   - section: 6
     section_title: "Navigation Retry Policy (`NavigationRetryPolicy`)"
     name: "Overflow protection"
     signature: ""
     description: "The exponent is bounded (`MAX_SAFE_EXPONENT = 62`) so a very large retry count cannot overflow a `Long`; the delay always clamps to the positive `maxDelayMs` cap and never wraps negative."
     source: list
-    line: 148
+    line: 153
   - section: 7
     section_title: "WebView Gesture Navigation (`GestureNavigationHandler`)"
     name: "Swipe Gestures"
     signature: ""
     description: "Detects horizontal flings for history navigation (Right = Back, Left = Forward)."
     source: list
-    line: 162
+    line: 167
   - section: 7
     section_title: "WebView Gesture Navigation (`GestureNavigationHandler`)"
     name: "Content Awareness"
     signature: ""
     description: "`canContentScrollHorizontally()` keeps swipe events for code blocks and carousels inside the WebView instead of navigating history."
     source: list
-    line: 163
+    line: 168
   - section: 9
     section_title: "Test Utility: Singleton Cleanup (`SingletonCleanupRule`)"
     name: TestWatcher
     signature: ""
     description: "Shared JUnit rule that resets `AppLock`, `DesktopModeHandler`, and `SecureStorage` seams after every test to prevent cross-test state contamination."
     source: list
-    line: 174
+    line: 179
   - section: 10
     section_title: "Robolectric 4.18.1 Dialog Shadow Quirk"
     name: Rule
     signature: ""
     description: "tests asserting a visible alert dialog must read `getLatestDialog()` and cast to `AlertDialog`, e.g. `val alert = ShadowAlertDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog`. Do not assert non-null on `getLatestAlertDialog()` — it will always be null regardless of dialog state."
     source: list
-    line: 178
+    line: 183
   - section: 10
     section_title: "Robolectric 4.18.1 Dialog Shadow Quirk"
     name: "Affected tests"
     signature: ""
     description: "`MainActivitySiteDataTest` (origin listing, delete-origin click, empty-state) already uses the `getLatestDialog()` cast pattern. Any future dialog test must follow it."
     source: list
-    line: 179
+    line: 184
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: scripts/export_function_index.py
     signature: scripts/export_function_index.py
     description: ""
     source: heading
-    line: 183
+    line: 188
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: ci_check_function_index.py
     signature: ci_check_function_index.py
     description: ""
     source: heading
-    line: 190
+    line: 195
   - section: 11
     section_title: "Function Index Export & Structure Guard"
     name: ci_check_function_index_coverage.py
     signature: ci_check_function_index_coverage.py
     description: ""
     source: heading
-    line: 197
+    line: 202
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Scope
     signature: ""
     description: ""
     source: heading
-    line: 223
+    line: 228
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Behavior
     signature: ""
     description: ""
     source: heading
-    line: 234
+    line: 239
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Usage
     signature: ""
     description: ""
     source: heading
-    line: 238
+    line: 243
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: Ratchet
     signature: ""
     description: ""
     source: heading
-    line: 243
+    line: 248
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "Self-test"
     signature: ""
     description: ""
     source: heading
-    line: 247
+    line: 252
   - section: 13
     section_title: "KDoc Link Resolution Guard (`scripts/ci_check_kdoc_links.py`)"
     name: "CI position"
     signature: ""
     description: ""
     source: heading
-    line: 252
+    line: 257
   - section: 15
     section_title: "Autonomy Evidence Update Order"
     name: scripts/record_latest_green_run.py
     signature: scripts/record_latest_green_run.py
     description: ""
     source: heading
-    line: 257
+    line: 262
   - section: 15
     section_title: "Autonomy Evidence Update Order"
     name: scripts/check_ci_status_freshness.py
     signature: scripts/check_ci_status_freshness.py
     description: ""
     source: heading
-    line: 264
+    line: 269
   - section: 15
     section_title: "Autonomy Evidence Update Order"
     name: "Evidence update order (the contract)"
     signature: ""
     description: ""
     source: heading
-    line: 271
+    line: 276
