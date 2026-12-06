@@ -1445,6 +1445,58 @@ class CiStatusFreshnessTest(unittest.TestCase):
                 0,
             )
 
+    def test_strict_head_failure_message_names_both_shas(self) -> None:
+        """The --strict-head failure message must state HEAD vs green SHA."""
+        import contextlib
+        import io
+        import json
+
+        head = "c" * 40
+        green_sha = "a" * 40
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": green_sha,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
+
+        def runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{green_sha}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": green_sha,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                rc = mod.main(["--strict-head"], root=root, runner=runner)
+            err_text = err_buf.getvalue()
+            self.assertNotEqual(rc, 0)
+            self.assertIn("Strict head violation", err_text)
+            self.assertIn(head[:7], err_text)
+            self.assertIn(green_sha[:7], err_text)
+
     def test_without_strict_head_head_may_differ_from_latest_green(self) -> None:
         """Without --strict-head, HEAD != latest green still passes: a fresh
         push that hasn't turned green yet must not fail the guard

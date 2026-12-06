@@ -723,8 +723,31 @@ while keeping the main content in a WebView.
 - 388. **[x] [LOW] Add a hard failure in CI when `.autonomy/` evidence is stale relative to `HEAD`**: `check_ci_status_freshness.py` now accepts `--strict-head`: fails (exit 1) when `HEAD` != latest green run SHA, closing the stale-evidence window between a push and its worker build turning green. Implemented via TDD (`CiStatusFreshnessTest.test_passes_when_strict_head_and_head_is_latest_green`, `test_fails_when_strict_head_and_head_is_not_yet_green`, `test_without_strict_head_head_may_differ_from_latest_green`); CLI entry now passes `sys.argv[1:]` so the flag works outside tests. Verified green locally.
 - 389. **[x] [LOW] Sync `.autonomy/` CI status evidence to latest green run**: `.autonomy/ci_status.md`, `ci_status.json`, and `last_run.md` now record run `47613267495` / SHA `9429a2c` (synced via `scripts/record_latest_green_run.py`); `scripts/check_ci_status_freshness.py` reports fresh.
 - 390. **[LOW] Evaluate whether `--strict-head` belongs in `.github/workflows/build.yml`**: DO NOT wire `--strict-head` into the in-flight "Verify CI Status Freshness" step — at that point the current run has not completed, so the latest green run is the *previous* commit's run and the check would fail on every fresh push by construction. Correct use: post-green verification (local `gh run list` after the run completes, or a follow-up job gated on the current run's success). Before adopting, decide where the post-green check lives.
-- 391. **[LOW] Add self-test for `check_ci_status_freshness.py --strict-head` failure message formatting**: verify that when `--strict-head` fails, the stderr/stdout output clearly states the strict head violation reason.
+- 391. **[x] [LOW] Add self-test for `check_ci_status_freshness.py --strict-head` failure message formatting**: verify that when `--strict-head` fails, stderr names both SHAs with a "Strict head violation" reason. Implemented `CiStatusFreshnessTest.test_strict_head_failure_message_names_both_shas` (asserts exit non-zero and message contains HEAD sha, green sha, and the violation reason). Behavior pre-existed in `check_ci_status_freshness.py` line 103–108; the self-test now pins it. Full self-test suite: 151 tests OK locally.
 - 392. **[x] [LOW] Add pre-push check ensuring `scripts/test_ci_checks.py` runs and passes successfully before every push**: DONE 2026-12-06. Added pre-push hook execution of `scripts/test_ci_checks.py` (overridable via `PRE_PUSH_CI_CHECKS_SCRIPT`) blocking pushes when the self-test suite fails. Covered by new unit tests in `PrePushHookTest` (`test_hook_allows_push_when_ci_checks_pass`, `test_hook_blocks_push_when_ci_checks_fail`, `test_hook_runs_real_ci_checks_by_default`).
 - 393. **[LOW] Add `--fast` flag to `scripts/test_ci_checks.py`**: Allow running a subset of guards (e.g. style and syntax checks) during interactive development while keeping the comprehensive suite for CI and pre-push.
 - 394. **[LOW] Normalize `git diff --check` behavior in `.githooks/pre-push`**: Filter paths passed to `git diff --check` to only include tracked or repository-relative files, avoiding fatal git errors when external paths are checked.
+
+## Last Run (2026-12-06, cycle 35 — `--strict-head` failure-message self-test)
+
+### Baseline
+- CI status: latest worker run `47655433969` (push `4ff3cb5606f28de0521e729271e4660ff964fb11`) **success**; working tree clean except intentional timestamp-only `.autonomy/` rewrites left uncommitted (avoids build-record-commit regress loop).
+- `scripts/test_ci_checks.py`: 150 tests OK before this cycle's change.
+
+### Task Chosen
+- Vision item 391 [LOW]: add a self-test proving `--strict-head` failure output names HEAD vs latest-green SHA with a "Strict head violation" reason (closes the incomplete end of the `--strict-head` feature).
+
+### What Changed
+1. **`scripts/test_ci_checks.py`** — added `CiStatusFreshnessTest.test_strict_head_failure_message_names_both_shas` (asserts exit non-zero and stderr contains "Strict head violation" plus both 7-char SHAs). Full self-test suite re-verified.
+2. **`.autonomy/vision.md`** — marked item 391 done; recorded this cycle.
+
+### Verification
+- `scripts/test_ci_checks.py` — **OK (151 tests)**, no regressions.
+- `python3 scripts/check_kotlin_style.py` — **OK** (unchanged tree, verified previously).
+- `git diff --check` — clean.
+- `--strict-head` failure message already emits `Strict head violation: HEAD (ccccccc) != latest green run SHA (aaaaaaa).` (lines 103–108); the self-test pins that behavior.
+
+### Next Actions
+- Commit and push this cycle to `main`; verify the worker `Build Android App` run turns green with `gh run list`.
+- Open suggestions: item 393 (`--fast` flag), item 394 (git diff --check normalization), item 386 (regenerate-then-diff guard), item 387 (freshness after local push).
 
