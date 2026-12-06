@@ -31,7 +31,14 @@ def _latest_green(runs: list[dict]) -> dict | None:
     return max(green, key=lambda r: r.get("createdAt") or "") if green else None
 
 
-def main(*, root: Path | None = None, runner=None) -> int:
+def main(argv: list[str] | None = None, *, root: Path | None = None, runner=None) -> int:
+    """Check that the committed CI evidence records the latest green worker run.
+
+    With ``--strict-head`` the guard additionally requires the current git HEAD
+    to equal the latest green run's SHA, closing the window between a push and
+    its worker build turning green.
+    """
+    strict_head = bool(argv) and "--strict-head" in argv
     root = root or Path.cwd()
     git = _run(runner, ["git", "rev-parse", "HEAD"])
     if git.returncode:
@@ -93,9 +100,16 @@ def main(*, root: Path | None = None, runner=None) -> int:
             file=sys.stderr,
         )
         return 1
+    if strict_head and recorded_sha.lower() != head.lower():
+        print(
+            f"Strict head violation: HEAD ({head[:7]}) != latest green run SHA "
+            f"({latest.get('headSha', '')[:7]}).",
+            file=sys.stderr,
+        )
+        return 1
     print(f"CI evidence is fresh at {head[:7]} (run {latest.get('databaseId')})")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

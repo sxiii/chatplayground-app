@@ -1242,6 +1242,143 @@ class CiStatusFreshnessTest(unittest.TestCase):
             )
             self.assertEqual(mod.main(root=root, runner=runner), 0)
 
+    def test_passes_when_strict_head_and_head_is_latest_green(self) -> None:
+        """With --strict-head, HEAD == latest green SHA == recorded SHA passes."""
+        import json
+
+        head = "a" * 40
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": head,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
+
+        def runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{head}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": head,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                mod.main(["--strict-head"], root=root, runner=runner), 0
+            )
+
+    def test_fails_when_strict_head_and_head_is_not_yet_green(self) -> None:
+        """With --strict-head, HEAD != latest green SHA fails (closes the
+        stale-evidence window between a push and its worker build turning green).
+        """
+        import json
+
+        head = "c" * 40          # current commit, not green yet
+        green_sha = "a" * 40     # latest completed+success run (previous commit)
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": green_sha,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
+
+        def runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{green_sha}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": green_sha,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertNotEqual(
+                mod.main(["--strict-head"], root=root, runner=runner),
+                0,
+            )
+
+    def test_without_strict_head_head_may_differ_from_latest_green(self) -> None:
+        """Without --strict-head, HEAD != latest green still passes: a fresh
+        push that hasn't turned green yet must not fail the guard
+        (vision #315)."""
+        import json
+
+        head = "c" * 40          # current commit, not green yet
+        green_sha = "a" * 40     # latest completed+success run (previous commit)
+        runs = [
+            {
+                "databaseId": 123,
+                "headBranch": "main",
+                "headSha": green_sha,
+                "status": "completed",
+                "conclusion": "success",
+            }
+        ]
+
+        def runner(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, f"{head}\n", "")
+            return subprocess.CompletedProcess(args, 0, json.dumps(runs), "")
+
+        mod = _load_status_freshness_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            autonomy = root / ".autonomy"
+            autonomy.mkdir()
+            (autonomy / "ci_status.md").write_text(
+                f"- **Latest worker run**: `123` (push `{green_sha}`) — **success**\n",
+                encoding="utf-8",
+            )
+            (autonomy / "ci_status.json").write_text(
+                json.dumps(
+                    {
+                        "workerId": 123,
+                        "headSha": green_sha,
+                        "conclusion": "success",
+                        "timestamp": "2026-12-01T00:00:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(mod.main(root=root, runner=runner), 0)
+
 
 class RecordLatestGreenRunTest(unittest.TestCase):
     """``scripts/record_latest_green_run.py`` must record the latest green main run.
